@@ -403,10 +403,16 @@ export const PencilMode: React.ComponentType<PencilModeProps>;
 /** A step of the spacing scale (--space-0 to --space-11), or any CSS length as a string. */
 export type Space = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | (string & {});
 type Align = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
-type Justify = 'start' | 'center' | 'end' | 'between';
+type Justify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
 
 export interface StackOwn extends Omit<React.HTMLAttributes<HTMLElement>, 'children'>, Base<HTMLElement> {
   as?: React.ElementType;
+  /** Direction of the stack. Default 'vertical'. */
+  orientation?: 'vertical' | 'horizontal';
+  /** Reverse the visual order of the children. */
+  reverse?: boolean;
+  /** Go to a new line when out of room. Default false. */
+  wrap?: boolean;
   /** Space between children. Default 5 (16px). */
   gap?: Space;
   align?: Align;
@@ -416,7 +422,7 @@ export interface StackOwn extends Omit<React.HTMLAttributes<HTMLElement>, 'child
 }
 export const Stack: React.ForwardRefExoticComponent<WithMode<StackOwn>>;
 
-export interface RowOwn extends StackOwn {
+export interface RowOwn extends Omit<StackOwn, 'orientation'> {
   /** Go to a new line when out of room. Default true, false when `divided`. */
   wrap?: boolean;
   /** Become a stack when the row itself is under 30rem wide. */

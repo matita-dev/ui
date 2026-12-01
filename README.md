@@ -69,7 +69,7 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 </Layout>
 ```
 
-`gap` takes a step of the spacing scale (0 to 11) or a CSS length. `divided` draws a line between children, by hand in pencil mode.
+`gap` takes a step of the spacing scale (0 to 11) or a CSS length. `divided` draws a line between children, by hand in pencil mode. `Stack` also takes `orientation="horizontal"`, `reverse` and `wrap`.
 
 ## Responsive
 

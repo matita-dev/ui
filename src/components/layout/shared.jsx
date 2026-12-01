@@ -2,7 +2,7 @@ import React from 'react';
 /* What Stack, Row and Layout share: the spacing scale, alignment names and the drawn line between parts. */
 export const space=g=>typeof g==='number'?'var(--space-'+g+')':g;
 export const ALIGN={start:'flex-start',center:'center',end:'flex-end',stretch:'stretch',baseline:'baseline'};
-export const JUSTIFY={start:'flex-start',center:'center',end:'flex-end',between:'space-between'};
+export const JUSTIFY={start:'flex-start',center:'center',end:'flex-end',between:'space-between',around:'space-around',evenly:'space-evenly'};
 export const cx=(...names)=>names.filter(Boolean).join(' ');
 
 /* axis 'h' lies across, 'v' stands up. 'turn' stands up and lies across once its container is narrow: both lines are

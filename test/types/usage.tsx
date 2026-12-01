@@ -27,7 +27,7 @@ export const layout = (
   <Layout header="h" sidebar="s" sidebarSide="right" padding={5}>
     <Row collapse divided gap={6} align="center">
       <Column span={4} minWidth={200}>a</Column>
-      <Stack as="ul" gap="2rem" justify="between">b</Stack>
+      <Stack as="ul" gap="2rem" justify="between" orientation="horizontal" reverse wrap>b</Stack>
     </Row>
   </Layout>
 );

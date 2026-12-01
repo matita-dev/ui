@@ -113,3 +113,14 @@ test('Layout: landmarks, sidebar side, only the lines it needs', () => {
   assert.ok(!html(h(ui.Layout, {}, 'C')).includes('data-pencil'));
   assert.ok(!html(h(ui.Layout, { header: 'H', sidebar: 'S', divided: false }, 'C')).includes('data-pencil'));
 });
+
+test('Stack: orientation, reverse, wrap, spread justify', () => {
+  const h = React.createElement, html = el => renderToStaticMarkup(el);
+  const kids = [h('i', { key: 'a' }), h('i', { key: 'b' })];
+  assert.match(html(h(ui.Stack, {}, kids)), /flex-direction:column;flex-wrap:nowrap/);
+  assert.match(html(h(ui.Stack, { orientation: 'horizontal', reverse: true, wrap: true }, kids)), /flex-direction:row-reverse;flex-wrap:wrap/);
+  assert.match(html(h(ui.Stack, { justify: 'evenly' }, kids)), /justify-content:space-evenly/);
+  const across = html(h(ui.Stack, { orientation: 'horizontal', divided: true }, kids));
+  assert.ok(across.includes('v-flow') && !across.includes('h-flow'));
+  assert.match(html(h(ui.Row, { reverse: true }, kids)), /flex-direction:row-reverse/);
+});
