@@ -11,7 +11,7 @@ const ui = await import('../dist/index.js');
 const PUBLIC = ['Badge', 'Breadcrumb', 'Button', 'Callout', 'Card', 'Checkbox', 'CornerMarks', 'Dialog', 'Dimension', 'Divider', 'DraftProgress', 'DrawingMode', 'Frame',
   'GRIDS', 'GridRails', 'HANDS', 'Hatch', 'Icon', 'IconButton', 'Input', 'LevelMarker', 'MODES', 'MatitaProvider', 'Menu', 'NorthArrow', 'Pagination', 'PencilMode', 'Radio',
   'ScaleBar', 'Scope', 'Sheet', 'Select', 'SectionLabel', 'Stepper', 'Switch', 'Table', 'Tabs', 'Tag', 'TitleBlock', 'Toast', 'Tooltip', 'Tweaks', 'ViewTitle',
-  'drawAnim', 'drawingModeContext', 'useMatita', 'withScope'];
+  'drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'Column', 'Layout', 'Row', 'Stack'];
 
 test('the package exports exactly the public list', () => {
   assert.deepEqual(Object.keys(ui).sort(), [...PUBLIC].sort());
@@ -37,6 +37,7 @@ test('every component takes className on its root', () => {
     Sheet: h(ui.Sheet, { className: 'cx' }), TitleBlock: h(ui.TitleBlock, { className: 'cx' }), ViewTitle: h(ui.ViewTitle, { className: 'cx' }), ScaleBar: h(ui.ScaleBar, { className: 'cx' }),
     NorthArrow: h(ui.NorthArrow, { className: 'cx' }), LevelMarker: h(ui.LevelMarker, { className: 'cx' }), DraftProgress: h(ui.DraftProgress, { className: 'cx' }),
     Icon: h(ui.Icon, { className: 'cx', name: 'check' }),
+    Stack: h(ui.Stack, { className: 'cx' }), Row: h(ui.Row, { className: 'cx' }), Column: h(ui.Column, { className: 'cx' }), Layout: h(ui.Layout, { className: 'cx' }),
   };
   for (const [name, el] of Object.entries(cases)) {
     const html = renderToStaticMarkup(el);
@@ -47,7 +48,7 @@ test('every component takes className on its root', () => {
 test('components forward refs', () => {
   const FORWARD_REF = Symbol.for('react.forward_ref');
   for (const n of ['Button', 'IconButton', 'Badge', 'Tag', 'Card', 'Icon', 'Input', 'Select', 'Checkbox', 'Radio', 'Switch', 'Tabs', 'Breadcrumb', 'Pagination', 'Stepper', 'Menu',
-    'Table', 'Dialog', 'Toast', 'Tooltip', 'Frame', 'GridRails', 'Hatch', 'SectionLabel', 'Dimension', 'Callout', 'Divider', 'Sheet', 'TitleBlock', 'ViewTitle', 'ScaleBar', 'NorthArrow', 'LevelMarker', 'DraftProgress'])
+    'Table', 'Dialog', 'Toast', 'Tooltip', 'Frame', 'GridRails', 'Hatch', 'SectionLabel', 'Dimension', 'Callout', 'Divider', 'Sheet', 'TitleBlock', 'ViewTitle', 'ScaleBar', 'NorthArrow', 'LevelMarker', 'DraftProgress', 'Stack', 'Row', 'Column', 'Layout'])
     assert.equal(ui[n].$$typeof, FORWARD_REF, n); // withScope wraps each one in a forwardRef
 });
 
@@ -75,4 +76,40 @@ test('Stepper: vertical puts a line between the markers', () => {
   const html = renderToStaticMarkup(React.createElement(ui.Stepper, { orientation: 'vertical', current: 1, steps: [{ label: 'a' }, { label: 'b' }, { label: 'c' }] }));
   assert.equal((html.match(/data-pencil="v-flow"/g) || []).length, 2);
   assert.ok(!html.includes('h-flow'));
+});
+
+test('Stack and Row: gap steps, drawn dividers, wrapping', () => {
+  const h = React.createElement, html = el => renderToStaticMarkup(el);
+  const kids = [h('i', { key: 'a' }), false, h('i', { key: 'b' }), h('i', { key: 'c' })];
+  const count = (s, re) => (s.match(re) || []).length;
+  assert.match(html(h(ui.Stack, {}, kids)), /gap:var\(--space-5\)/);
+  assert.match(html(h(ui.Stack, { gap: '3rem' }, kids)), /gap:3rem/);
+  assert.equal(count(html(h(ui.Stack, { divided: true }, kids)), /data-pencil="h-flow"/g), 2);
+  assert.match(html(h(ui.Row, {}, kids)), /flex-wrap:wrap/);
+  const divided = html(h(ui.Row, { divided: true }, kids));
+  assert.match(divided, /flex-wrap:nowrap/);
+  assert.equal(count(divided, /data-pencil="v-flow"/g), 2);
+  assert.ok(!divided.includes('h-flow'));
+  const collapsing = html(h(ui.Row, { divided: true, collapse: true }, kids));
+  assert.match(collapsing, /class="m-row m-row-collapse"/);
+  assert.equal(count(collapsing, /class="m-rule-h"/g), 2);
+});
+
+test('Column: spans count the gap, minWidth never exceeds the row', () => {
+  const h = React.createElement, html = el => renderToStaticMarkup(el);
+  assert.ok(html(h(ui.Column, { span: 4 })).includes('0 1 calc((100% + var(--m-gap, 0px)) * 4 / 12 - var(--m-gap, 0px))'));
+  assert.ok(html(h(ui.Column, { width: 200 })).includes('0 1 200px'));
+  assert.ok(html(h(ui.Column, { minWidth: 220 })).includes('min-width:min(220px, 100%)'));
+});
+
+test('Layout: landmarks, sidebar side, only the lines it needs', () => {
+  const h = React.createElement, html = el => renderToStaticMarkup(el);
+  const full = html(h(ui.Layout, { header: 'H', sidebar: 'S', footer: 'F', sidebarLabel: 'Docs' }, 'C'));
+  for (const tag of ['<header', '<aside', '<main', '<footer']) assert.ok(full.includes(tag), tag);
+  assert.match(full, /aria-label="Docs"/);
+  assert.ok(full.indexOf('<aside') < full.indexOf('<main'));
+  const right = html(h(ui.Layout, { sidebar: 'S', sidebarSide: 'right', contentAs: 'div' }, 'C'));
+  assert.ok(!right.includes('<main') && right.indexOf('m-layout-content') < right.indexOf('<aside'));
+  assert.ok(!html(h(ui.Layout, {}, 'C')).includes('data-pencil'));
+  assert.ok(!html(h(ui.Layout, { header: 'H', sidebar: 'S', divided: false }, 'C')).includes('data-pencil'));
 });

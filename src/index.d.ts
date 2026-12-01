@@ -397,3 +397,60 @@ export const DraftProgress: React.ForwardRefExoticComponent<WithMode<DraftProgre
 
 export interface PencilModeProps { enabled?: boolean; className?: string; style?: React.CSSProperties; children?: React.ReactNode }
 export const PencilMode: React.ComponentType<PencilModeProps>;
+
+/* ---- Layout ---- */
+
+/** A step of the spacing scale (--space-0 to --space-11), or any CSS length as a string. */
+export type Space = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | (string & {});
+type Align = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
+type Justify = 'start' | 'center' | 'end' | 'between';
+
+export interface StackOwn extends Omit<React.HTMLAttributes<HTMLElement>, 'children'>, Base<HTMLElement> {
+  as?: React.ElementType;
+  /** Space between children. Default 5 (16px). */
+  gap?: Space;
+  align?: Align;
+  justify?: Justify;
+  /** Draw a line between the children. */
+  divided?: boolean;
+}
+export const Stack: React.ForwardRefExoticComponent<WithMode<StackOwn>>;
+
+export interface RowOwn extends StackOwn {
+  /** Go to a new line when out of room. Default true, false when `divided`. */
+  wrap?: boolean;
+  /** Become a stack when the row itself is under 30rem wide. */
+  collapse?: boolean;
+}
+export const Row: React.ForwardRefExoticComponent<WithMode<RowOwn>>;
+
+export interface ColumnOwn extends Omit<React.HTMLAttributes<HTMLElement>, 'children'>, Base<HTMLElement> {
+  as?: React.ElementType;
+  /** Width out of 12. Without `span` or `width`, columns share the row equally. */
+  span?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  /** A fixed width; a number is pixels. */
+  width?: number | string;
+  /** Narrowest the column gets before it wraps to a new line. */
+  minWidth?: number | string;
+  /** Space between the column's own children. Default 5. */
+  gap?: Space;
+}
+export const Column: React.ForwardRefExoticComponent<WithMode<ColumnOwn>>;
+
+export interface LayoutOwn extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>, Base<HTMLDivElement> {
+  header?: React.ReactNode;
+  sidebar?: React.ReactNode;
+  footer?: React.ReactNode;
+  /** Default 240 (pixels). */
+  sidebarWidth?: number | string;
+  sidebarSide?: 'left' | 'right';
+  /** Accessible name of the sidebar. */
+  sidebarLabel?: string;
+  /** Element around the content. Default 'main'; use 'div' for a shell inside a page that already has one. */
+  contentAs?: React.ElementType;
+  /** Padding of every region. */
+  padding?: Space;
+  /** Draw lines between the regions. Default true. */
+  divided?: boolean;
+}
+export const Layout: React.ForwardRefExoticComponent<WithMode<LayoutOwn>>;
