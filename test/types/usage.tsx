@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card } from '../../src/index';
+import { Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack } from '../../src/index';
 
 const btn = React.createRef<HTMLButtonElement>();
 const inp = React.createRef<HTMLInputElement>();
@@ -22,6 +22,17 @@ export const ok = (
   </MatitaProvider>
 );
 export const cfg = () => useMatita().set({ mode: 'blueprint' });
+
+export const layout = (
+  <Layout header="h" sidebar="s" sidebarSide="right" padding={5}>
+    <Row collapse divided gap={6} align="center">
+      <Column span={4} minWidth={200}>a</Column>
+      <Stack as="ul" gap="2rem" justify="between" orientation="horizontal" reverse wrap>b</Stack>
+    </Row>
+  </Layout>
+);
+// @ts-expect-error span is out of 12
+export const bad4 = <Column span={13} />;
 
 // @ts-expect-error unknown variant
 export const bad1 = <Button variant="nope" />;

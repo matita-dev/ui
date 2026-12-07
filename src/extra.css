@@ -43,3 +43,21 @@
 .m-table-scroll { max-width: 100%; overflow-x: auto; }
 /* Touch screens: controls that are 32 to 34px with a mouse reach the 44px a finger needs. */
 @media (pointer: coarse) { .m-root { --m-hit: 44px; --m-hit-row: 44px; } }
+
+/* Row (collapse) and Layout change shape by their own width too. --m-col-flex is reset on every Column so a collapsed
+   row does not pass it on to the rows inside it. */
+.m-col { --m-col-flex: initial; }
+.m-row-collapse, .m-layout { container-type: inline-size; }
+.m-rule-h { display: none; }
+@container (max-width: 30rem) {
+  .m-row-collapse > .m-row-items { flex-direction: column; flex-wrap: nowrap !important; align-items: stretch !important; }
+  .m-row-collapse > .m-row-items > *, .m-row-collapse > .m-row-items > .m-scope > * { --m-col-flex: 0 0 auto; width: auto; }
+  .m-row-items > .m-rule-v { display: none; }
+  .m-row-items > .m-rule-h { display: block; }
+}
+@container (max-width: 40rem) {
+  .m-layout > .m-layout-body { flex-direction: column; }
+  .m-layout > .m-layout-body > .m-layout-side { --m-side-flex: 0 0 auto; }
+  .m-layout > .m-layout-body > .m-rule-v { display: none; }
+  .m-layout > .m-layout-body > .m-rule-h { display: block; }
+}
