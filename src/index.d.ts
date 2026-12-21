@@ -67,7 +67,7 @@ export const drawingModeContext: React.Context<Mode>;
 export function drawAnim(axis: 'h' | 'v' | 's' | 'p', delay?: number): React.CSSProperties;
 
 /* ---- Shared shapes. Every component takes `className`, `style` and `mode`, and passes a `ref` to its root element
-   (Input and Select give it to the inner <input> / <select>). ---- */
+   (Input, Textarea and Select give it to the inner <input>, <textarea> and button). ---- */
 
 type Size = 'sm' | 'md' | 'lg';
 type Base<El extends HTMLElement> = { className?: string; style?: React.CSSProperties; ref?: React.Ref<El>; children?: React.ReactNode };

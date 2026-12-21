@@ -53,7 +53,8 @@
 .m-row-collapse, .m-layout { container-type: inline-size; }
 .m-rule-h { display: none; }
 @container (max-width: 30rem) {
-  .m-row-collapse > .m-row-items { flex-direction: column; flex-wrap: nowrap !important; align-items: stretch !important; }
+  .m-row-collapse > .m-row-items { flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; }
+  .m-row-collapse > .m-row-items.m-row-reverse { flex-direction: column-reverse !important; }
   .m-row-collapse > .m-row-items > *, .m-row-collapse > .m-row-items > .m-scope > * { --m-col-flex: 0 0 auto; width: auto; }
   .m-row-items > .m-rule-v { display: none; }
   .m-row-items > .m-rule-h { display: block; }
