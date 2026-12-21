@@ -124,7 +124,7 @@ Components shrink to fit their container and never overflow it. A `Row` wraps (o
 ## Notes
 
 - `Select` is a custom listbox: `onChange` receives the value, not an event.
-- Icons come from `@matita/icons` (peer dependency, 0.3 or newer).
+- Icons come from `@matita/icons` (peer dependency, 0.4 or newer).
 
 ## Licence
 

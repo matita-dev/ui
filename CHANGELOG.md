@@ -2,11 +2,15 @@
 
 Changes to `@matita/ui`. While the package is on 0.x, a minor version adds components or changes an API and a patch fixes things.
 
-## Unreleased
+## 0.2.0 — 2026-12-21
+
+15 new components (50 in total): layout, form, data and message building blocks, plus better names, contrast and keyboard support for the ones from 0.1.0. Read "Check before upgrading" first: a few defaults changed.
+
+### Highlights
 
 - **`Tag` with `onClick` is a button.** It takes Tab, Enter and Space and shows the focus ring (it was a span with a mouse-only hover look); `disabled` turns it off. A `Tag` with `onClick` and `onRemove` is now a span holding two buttons (the label and the remove control), so `querySelector('button')` finds the label first; there your `aria-*` props (`aria-pressed`, `aria-label`, ...) go to the label button and the other props stay on the span. The remove button's hit area is 24x24 px (the x is still drawn at 12px and the tag keeps its size). A `Tag` without `onClick` is otherwise unchanged.
-- **`Stat` keeps its figure whole.** The icon sits in the top right corner instead of wrapping onto its own row in a narrow tile; the figure no longer breaks inside a formatted number or between a currency and its amount (it takes a smaller size, and shows its full text as the title if even that is not enough); the label wraps at its words (and hyphenates where the browser knows the page's `lang`). In a row that sizes tiles from their content (`display:flex`, `inline-flex`, an auto grid column) a tile asks for room for a 22px figure, and no tile gets narrower than 6rem plus its padding, so the text stays inside the frame.
-- **`SegmentedControl` shows when it scrolls.** A row wider than its space fades its edges where more segments are hidden, and the selected segment is scrolled into view (at once on mount, smoothly on change unless reduced motion is asked for). It is scrolled into view again when the row or a segment changes size (web fonts arriving after the first paint) until the user scrolls the row by hand.
+- **`Stat` keeps its figure whole (new).** The icon sits in the top right corner, and the figure does not break inside a formatted number or between a currency and its amount: in a narrow tile it takes a smaller size, and shows its full text as the title if even that is not enough. The label wraps at its words. In a row that sizes tiles from their content no tile gets narrower than 6rem plus its padding.
+- **`SegmentedControl` shows when it scrolls (new).** A row wider than its space fades its edges where more segments are hidden, and the selected segment is scrolled into view, smoothly unless reduced motion is asked for, until the user scrolls the row by hand.
 
 ### Check before upgrading
 
@@ -37,7 +41,7 @@ Changes to `@matita/ui`. While the package is on 0.x, a minor version adds compo
 - **Added:** `Stat` (label, figure, change with an arrow and words), `List` and `ListItem` (rows with a leading control, content, meta and actions), `EmptyState`, `PageHeader` (eyebrow, heading, description, actions), `SegmentedControl` (one choice out of a few, as a radiogroup), `TabPanel` (give `Tabs` an `id` and the panels the same id in `tabs`: tabs and panels are then paired by `aria-controls` and `aria-labelledby`; `Tabs` also takes `aria-label`), `SkipLink` and `VisuallyHidden`. `EmptyState` `live` sets `role="status"`: changes to a region that is already on the page are announced, one that mounts already filled may not be.
 - **Changed:** every `Layout` now puts `id="main"` (set `contentId` to change it) and `tabindex="-1"` on its content element, the target of a skip link. Two Layouts on one page would repeat the id: give one of them a `contentId`.
 - **Fixed:** `Checkbox`, `Switch` and `Radio` had no accessible name: the box is now named by its label text, or by `aria-label` / `aria-labelledby`. They, `Card` and `Tag` pass `aria-*`, `id`, `data-*` and handlers on (to the focusable box, the radiogroup and the root); your `onMouseEnter` / `onMouseLeave` on `Card` and `Tag` run alongside the hover drawing. `Checkbox`, `Switch` and `Radio` also take `invalid` and `required`, and `name` posts a hidden input in a form (when checked or on, for `Checkbox` and `Switch`).
-- **CI:** the build and tests now also run against React 19 (the required `test` check is unchanged). Peer range stays `react >=18`.
+- **CI:** the build and tests now run against `@matita/icons` 0.8.0 (the peer range is unchanged, `>=0.4.0 <1`) and also against React 19 (the required `test` check is unchanged). Peer range stays `react >=18`.
 - **Fixed:** the hover background of `Button` and `IconButton` in the `ghost` variant was a flat grey box in Hand: Sketchy and in pencil mode. It is now drawn as hand-hatched shading like `Badge`.
 - **Fixed:** `Select`'s open list was exactly as wide as the field, so in a narrow field options broke into a few characters per line. It is now at least as wide as the field and grows to fit its options (capped at 480px, then wrapping), and stays inside the viewport.
 
