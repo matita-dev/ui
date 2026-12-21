@@ -11,7 +11,7 @@ const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true 
 for (const k of ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'Event'])
   Object.defineProperty(globalThis, k, { value: k === 'window' ? dom.window : k === 'document' ? dom.window.document : dom.window[k] ?? globalThis[k], configurable: true, writable: true });
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 
 const React = (await import('react')).default;
 const { act } = await import('react');
@@ -174,10 +174,172 @@ test('Button: loading blocks clicks but keeps focus; disabled link loses its hre
 test('Tag: the remove control is a real button and does not trigger the tag', async () => {
   let removed = 0, clicked = 0;
   const { box } = await mount(h(ui.Tag, { onClick: () => clicked++, onRemove: () => removed++, removeLabel: 'Remove filter' }, 'draft'));
-  const r = $(box, 'button');
+  const r = $(box, 'button[aria-label="Remove filter"]');
   assert.equal(r.getAttribute('aria-label'), 'Remove filter');
   await click(r);
   assert.deepEqual([removed, clicked], [1, 0]);
+  assert.equal(box.querySelectorAll('button button').length, 0, 'no button inside a button');
+  await click($(box, '.m-tag-main'));
+  assert.deepEqual([removed, clicked], [1, 1]);
+});
+
+test('Tag with onClick and onRemove: aria-* go to the label button, the other props stay on the span; the remove button is a 24px target', async () => {
+  const ref = React.createRef(); let over = 0;
+  const { box } = await mount(h(ui.Tag, { ref, id: 't', 'data-x': '1', title: 'tip', onMouseEnter: () => over++, selected: true, onClick() {}, onRemove() {}, 'aria-pressed': true, 'aria-label': 'Filtro', 'aria-describedby': 'd' }, 'Satispay'));
+  const span = $(box, '#t'), main = $(span, '.m-tag-main');
+  assert.equal(span.tagName, 'SPAN'); assert.equal(ref.current, span);
+  for (const a of ['aria-pressed', 'aria-label', 'aria-describedby']) assert.equal(span.getAttribute(a), null, a + ' is not on the span');
+  assert.equal(main.getAttribute('aria-pressed'), 'true'); assert.equal(main.getAttribute('aria-label'), 'Filtro'); assert.equal(main.getAttribute('aria-describedby'), 'd');
+  assert.equal(span.getAttribute('data-x'), '1'); assert.equal(span.getAttribute('title'), 'tip'); assert.equal(main.getAttribute('data-x'), null);
+  await act(async () => { span.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })); }); assert.equal(over, 1, 'handlers stay on the span');
+  /* the x is 12px; 6px of padding taken back by a -6px margin: a 24x24 target and the same tag size */
+  const x = $(span, 'button[aria-label="Remove"]');
+  assert.equal(x.style.padding, '6px'); assert.equal(x.style.margin, '-6px'); assert.equal($(x, 'svg').getAttribute('width'), '12');
+  /* without onRemove, aria-* stay on the button itself (it is the root) */
+  const { box: b } = await mount(h(ui.Tag, { onClick() {}, 'aria-pressed': false }, 'x'));
+  assert.equal(b.firstChild.tagName, 'BUTTON'); assert.equal(b.firstChild.getAttribute('aria-pressed'), 'false');
+});
+
+test('Tag: the buttons inside a selected tag carry the ring hook, nothing else does; the x opacity is in the stylesheet, so focus can lift it', async () => {
+  const f = () => {}, marked = async p => { const { box } = await mount(h(ui.Tag, p, 'a')); return [...box.querySelectorAll('[data-selected]')].map(n => n.className); };
+  assert.deepEqual(await marked({ selected: true, onClick: f, onRemove: f }), ['m-tag-main', 'm-tag-x']);
+  assert.deepEqual(await marked({ selected: true, onRemove: f }), ['m-tag-x']);
+  for (const p of [{ selected: true }, { selected: true, onClick: f }, { onClick: f, onRemove: f }, { onRemove: f }, {}]) assert.deepEqual(await marked(p), [], JSON.stringify(Object.keys(p)));
+  const { box } = await mount(h(ui.Tag, { selected: true, onRemove: f }, 'a'));
+  assert.equal($(box, '.m-tag-x').style.opacity, '', 'an inline opacity would beat the focus rule');
+  const css = readFileSync('dist/ui.css', 'utf8');
+  assert.match(css, /\.m-tag-x \{ opacity: \.7; \}\s*\.m-tag-x:focus-visible \{ outline-offset: -4px; opacity: 1; \}/);
+  assert.match(css, /\.m-tag-main\[data-selected\]:focus-visible, \.m-tag-x\[data-selected\]:focus-visible \{ outline-color: currentColor; \}/);
+});
+
+test('Tag: without onClick it is the same plain span; with onClick it is a real button with Enter, Space, disabled and a ref', async () => {
+  const { box: p } = await mount(h(ui.Tag, { id: 'p' }, 'plain'));
+  const sp = $(p, '#p');
+  assert.equal(sp.tagName, 'SPAN'); assert.equal(sp.getAttribute('tabindex'), null); assert.equal(sp.getAttribute('role'), null); assert.equal(sp.getAttribute('type'), null);
+  assert.equal(sp.style.cursor, 'default');
+  let n = 0; const ref = React.createRef();
+  const { box } = await mount(h('div', null, h(ui.Tag, { id: 'a', ref, onClick: () => n++, 'aria-label': 'Filter' }, 'open'), h(ui.Tag, { id: 'd', onClick: () => n += 10, disabled: true }, 'off')));
+  const a = $(box, '#a'), d = $(box, '#d');
+  assert.equal(a.tagName, 'BUTTON'); assert.equal(a.getAttribute('type'), 'button'); assert.equal(ref.current, a); assert.equal(a.tabIndex, 0);
+  assert.equal(a.getAttribute('aria-label'), 'Filter');
+  a.focus(); assert.equal(document.activeElement, a, 'reachable by keyboard');
+  await click(a); assert.equal(n, 1);
+  assert.equal(d.tagName, 'BUTTON'); assert.ok(d.disabled); await click(d); assert.equal(n, 1);
+  d.focus(); assert.notEqual(document.activeElement, d, 'a disabled tag takes no focus');
+  /* the browser turns Enter and Space on a button into a click; the element must be one */
+  assert.equal(window.getComputedStyle(a).cursor, 'pointer');
+  /* clickable and removable: two sibling buttons in a span */
+  const { box: r } = await mount(h(ui.Tag, { onClick() {}, onRemove() {}, disabled: true }, 'x'));
+  assert.ok([...r.querySelectorAll('button')].every(b => b.disabled)); assert.equal(r.firstChild.tagName, 'SPAN');
+  assert.match(readFileSync('dist/ui.css', 'utf8'), /\.m-tag-main:focus-visible \{ outline-offset: 1px; \}/);
+  assert.match(readFileSync('dist/ui.css', 'utf8'), /\.m-root :focus-visible\s*\{\s*outline:\s*2px solid var\(--blue-500\)/);
+});
+
+test('Stat: icon is placed against the corner, the figure never breaks and the label wraps at its words', async () => {
+  const { box } = await mount(h(ui.Stat, { value: 'EUR 12.480,50', label: 'Incassi del mese di dicembre, al netto delle commissioni', icon: 'file', className: 'x' }));
+  const root = box.firstChild, dd = $(box, 'dd'), dt = $(box, 'dt'), ic = $(box, 'span[aria-hidden=true]');
+  assert.match(root.className, /m-stat/); assert.match(root.className, /x/);
+  assert.equal(root.style.flexWrap, ''); // no wrapping row that drops the icon onto a line of its own
+  assert.equal(dd.style.whiteSpace, 'nowrap'); assert.equal(dd.style.overflowWrap, ''); assert.equal(dd.getAttribute('title'), 'EUR 12.480,50');
+  assert.equal(dt.style.overflowWrap, 'break-word');
+  assert.equal($(box, 'dl').getAttribute('style').match(/--m-stat-n: (\d+)/)[1], '13', 'size follows the length of the figure');
+  assert.match(dd.getAttribute('style'), /100cqw/); assert.equal($(box, 'dl').style.containerType, 'inline-size');
+  assert.equal(ic.style.position, 'absolute'); assert.ok(dt.style.paddingInlineEnd, 'the label keeps clear of the icon');
+  assert.match(readFileSync('dist/ui.css', 'utf8'), /:where\(\.m-stat\) \{ position: relative; \}/);
+  const { box: b2 } = await mount(h(ui.Stat, { value: h('b', null, '1'), label: 'x' }));
+  assert.equal($(b2, 'dd').getAttribute('title'), null);
+});
+
+test('Stat in a shrink-wrapping row: the size container says how wide it would be, and the narrowest width is on the tile, not inside it', async () => {
+  /* jsdom drops contain-intrinsic-inline-size from the style object, so this reads the server markup */
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const s = renderToStaticMarkup(h(ui.Stat, { value: 'EUR 12.480,50', label: 'Incassi', icon: 'file' }));
+  const tile = s.match(/<div[^>]*class="m-stat"[^>]*style="([^"]*)"/)[1], dl = s.match(/<dl style="([^"]*)"/)[1];
+  assert.match(dl, /container-type:inline-size/); assert.match(dl, /contain-intrinsic-inline-size:calc\(var\(--m-stat-n\) \* \.64 \* 22px\)/); assert.match(dl, /--m-stat-n:13/);
+  assert.doesNotMatch(dl, /min-width/, 'no floor inside the frame: content could leave the tile');
+  assert.match(tile, /min-width:calc\(6rem \+ 2 \* clamp\(12px,3vw,20px\) \+ 2 \* var\(--stroke-frame\)\)/);
+  assert.match(s, /<dt style="[^"]*hyphens:auto/);
+  assert.match(s, /<dd title="EUR 12.480,50" style="[^"]*var\(--m-stat-n,1\)/, 'the figure reads the length from the dl');
+});
+
+test('SegmentedControl: the selected segment is brought into view again when the segments grow (web fonts after first paint), until the row is scrolled by hand', async () => {
+  const P = dom.window.HTMLElement.prototype; const realRO = globalThis.ResizeObserver; const obs = [];
+  globalThis.ResizeObserver = class { constructor(cb) { this.cb = cb; obs.push(this); } observe() {} unobserve() {} disconnect() { this.off = true; } };
+  const fire = () => act(async () => { for (const o of obs) if (!o.off) o.cb([]); });
+  const at = el => [...el.parentNode.children].indexOf(el); let w = 80, sl = 0;
+  Object.defineProperty(P, 'clientWidth', { get() { return this.getAttribute('role') === 'radiogroup' ? 300 : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetLeft', { get() { return this.getAttribute('role') === 'radio' ? 3 + at(this) * w : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetWidth', { get() { return this.getAttribute('role') === 'radio' ? w : 0; }, configurable: true });
+  Object.defineProperty(P, 'scrollLeft', { get() { return this.getAttribute('role') === 'radiogroup' ? sl : 0; }, set(v) { if (this.getAttribute('role') === 'radiogroup') sl = v; }, configurable: true });
+  try {
+    const opts = ['Contanti', 'Carta di credito', 'Bonifico bancario', 'Assegno circolare', 'Satispay'];
+    const { box } = await mount(h(ui.SegmentedControl, { 'aria-label': 'Pagamento', options: opts, defaultValue: 'Satispay' }));
+    const g = $(box, '[role=radiogroup]'); const end = () => 3 + 4 * w + w;
+    assert.ok(sl + 300 >= end(), 'in view on mount');
+    /* the fonts come in: every segment is wider, Satispay is now cut at the right edge */
+    w = 118; assert.ok(sl + 300 < end());
+    await fire();
+    assert.ok(sl + 300 >= end(), 'in view again after the segments grew'); assert.equal(g.getAttribute('data-more'), 'start');
+    /* the user scrolls by hand: a later resize does not pull the row back */
+    await act(async () => { g.dispatchEvent(new window.WheelEvent('wheel', { bubbles: true, deltaX: -40 })); });
+    sl = 0; w = 120; await fire();
+    assert.equal(sl, 0, 'a scroll by hand is left alone');
+  } finally { globalThis.ResizeObserver = realRO; delete P.clientWidth; delete P.offsetLeft; delete P.offsetWidth; delete P.scrollLeft; }
+});
+
+test('SegmentedControl: the in-view step runs again after document.fonts.ready, and SSR has no window access', async () => {
+  const { renderToString } = await import('react-dom/server');
+  assert.doesNotThrow(() => renderToString(h(ui.SegmentedControl, { 'aria-label': 'P', options: ['a', 'b'], defaultValue: 'b', name: 'p' })));
+  const P = dom.window.HTMLElement.prototype; let ready; const fonts = { ready: new Promise(r => { ready = r; }) };
+  Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+  const at = el => [...el.parentNode.children].indexOf(el); let w = 80, sl = 0;
+  Object.defineProperty(P, 'clientWidth', { get() { return this.getAttribute('role') === 'radiogroup' ? 300 : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetLeft', { get() { return this.getAttribute('role') === 'radio' ? 3 + at(this) * w : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetWidth', { get() { return this.getAttribute('role') === 'radio' ? w : 0; }, configurable: true });
+  Object.defineProperty(P, 'scrollLeft', { get() { return this.getAttribute('role') === 'radiogroup' ? sl : 0; }, set(v) { if (this.getAttribute('role') === 'radiogroup') sl = v; }, configurable: true });
+  try {
+    await mount(h(ui.SegmentedControl, { 'aria-label': 'P', options: ['Contanti', 'Carta di credito', 'Bonifico bancario', 'Assegno circolare', 'Satispay'], defaultValue: 'Satispay' }));
+    w = 118; assert.ok(sl + 300 < 3 + 5 * w);
+    await act(async () => { ready(); await fonts.ready; });
+    assert.ok(sl + 300 >= 3 + 5 * w, 'in view once the fonts are ready');
+  } finally { delete document.fonts; delete P.clientWidth; delete P.offsetLeft; delete P.offsetWidth; delete P.scrollLeft; }
+});
+
+test('SegmentedControl: a row that does not fit fades its edges and keeps the selected segment in view, at once on mount and on change; none of it when it fits', async () => {
+  const P = dom.window.HTMLElement.prototype;
+  const at = el => [...el.parentNode.children].indexOf(el);
+  const set = { scrollLeft: 0 }; const calls = [];
+  Object.defineProperty(P, 'clientWidth', { get() { return this.getAttribute('role') === 'radiogroup' ? 200 : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetLeft', { get() { return this.getAttribute('role') === 'radio' ? at(this) * 100 : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetWidth', { get() { return this.getAttribute('role') === 'radio' ? 100 : 0; }, configurable: true });
+  Object.defineProperty(P, 'scrollLeft', { get() { return set.scrollLeft; }, set(v) { set.scrollLeft = v; calls.push(['set', v]); }, configurable: true });
+  P.scrollTo = function (o) { calls.push(['smooth', o.left, o.behavior]); set.scrollLeft = o.left; };
+  const real = window.matchMedia; window.matchMedia = q => ({ matches: /reduce/.test(q) && window.__reduce === true, addEventListener() {}, removeEventListener() {} });
+  try {
+    const opts = ['Contanti', 'Carta di credito', 'Bonifico bancario', 'Assegno', 'Satispay'];
+    const App = ({ v }) => h(ui.SegmentedControl, { 'aria-label': 'Pagamento', options: opts, value: v, onChange() {} });
+    const { box, root } = await mount(h(App, { v: 'Bonifico bancario' }));
+    const g = $(box, '[role=radiogroup]');
+    assert.ok(g.style.overflowX === 'auto', 'it scrolls');
+    assert.match(g.style.maskImage || g.style.webkitMaskImage || '', /linear-gradient/, 'edge fade is the cue');
+    assert.equal(g.getAttribute('data-more'), 'both', 'segments are hidden on both sides of the selected one');
+    assert.ok(set.scrollLeft > 0, 'the selected segment is scrolled to on mount');
+    assert.deepEqual(calls[0].slice(0, 1), ['set'], 'mount is not animated');
+    assert.ok(set.scrollLeft + 200 >= 300, 'its right edge is inside the box');
+    calls.length = 0; set.scrollLeft = 0;
+    await act(async () => { root.render(h(App, { v: 'Satispay' })); });
+    assert.equal(calls[0][0], 'smooth'); assert.equal(calls[0][2], 'smooth'); assert.ok(set.scrollLeft >= 400 + 100 + 36 - 200);
+    calls.length = 0; set.scrollLeft = 0; window.__reduce = true;
+    await act(async () => { root.render(h(App, { v: 'Assegno' })); });
+    assert.equal(calls[0][0], 'set', 'reduced motion: no smooth scrolling'); assert.ok(set.scrollLeft > 0);
+    delete window.__reduce;
+    /* fits: no scroll box, no fade, no scrolling */
+    Object.defineProperty(P, 'clientWidth', { get() { return this.getAttribute('role') === 'radiogroup' ? 900 : 0; }, configurable: true });
+    calls.length = 0; set.scrollLeft = 0;
+    const { box: f } = await mount(h(App, { v: 'Satispay' }));
+    const fg = $(f, '[role=radiogroup]');
+    assert.notEqual(fg.style.overflowX, 'auto'); assert.equal(fg.style.maskImage || '', ''); assert.equal(fg.getAttribute('data-more'), null); assert.deepEqual(calls, []);
+  } finally { window.matchMedia = real; delete P.clientWidth; delete P.offsetLeft; delete P.offsetWidth; delete P.scrollLeft; delete P.scrollTo; delete window.__reduce; }
 });
 
 test('Table: clickable rows are keyboard reachable, headers have scope', async () => {
@@ -208,7 +370,7 @@ test('Select: a listbox at least as wide as the field, growing to fit its option
   const lb = $(box, '[role=listbox]');
   const ps = lb.parentNode.getAttribute('style');
   assert.match(ps, /min-width:\s*100%/);   // never narrower than the field...
-  assert.match(ps, /width:\s*max-content/); // ...but grows to fit the longest option, like Material UI
+  assert.match(ps, /width:\s*max-content/); // ...but grows to fit the longest option
   assert.equal(box.querySelectorAll('[role=option]').length, 4);
   await key(b, 'ArrowDown'); await key(b, 'Enter');
   assert.deepEqual(got, ['2B']);
@@ -243,12 +405,24 @@ test('Pagination: shows as many pages as the width allows, dropping first and la
 test('Tabs: a row wider than its space fades the hidden edge and keeps the selected tab in view', async () => {
   const P = dom.window.HTMLElement.prototype;
   Object.defineProperty(P, 'clientWidth', { get() { return this.getAttribute('role') === 'tablist' ? 200 : 0; }, configurable: true });
-  Object.defineProperty(P, 'scrollWidth', { get() { return this.getAttribute('role') === 'tablist' ? 600 : 0; }, configurable: true });
+  const at = el => [...el.parentNode.children].indexOf(el);
+  Object.defineProperty(P, 'offsetLeft', { get() { return this.getAttribute('role') === 'tab' ? at(this) * 100 : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetWidth', { get() { return this.getAttribute('role') === 'tab' ? 100 : 0; }, configurable: true });
   try {
     const { box } = await mount(h(ui.Tabs, { items: ['a', 'b', 'c', 'd', 'e', 'f'] }));
     const t = $(box, '[role=tablist]');
     assert.equal(t.getAttribute('data-more'), 'end');
-  } finally { delete P.clientWidth; delete P.scrollWidth; }
+    assert.ok(t.hasAttribute('data-scrolls'));
+    assert.match(t.getAttribute('style'), /overflow-x: auto/);
+    /* a row that fits is not a scroll box, so nothing clips it, whatever scrollWidth says (pencil strokes count in it) */
+    const { box: two } = await mount(h(ui.Tabs, { items: ['a', 'b'] }));
+    const u = $(two, '[role=tablist]');
+    assert.equal(u.getAttribute('data-more'), null); assert.equal(u.getAttribute('data-scrolls'), null);
+    assert.doesNotMatch(u.getAttribute('style'), /overflow|mask/);
+    const { box: w } = await mount(h(ui.Tabs, { wrap: true, items: ['a', 'b', 'c', 'd', 'e', 'f'] }));
+    assert.match($(w, '[role=tablist]').getAttribute('style'), /flex-wrap: wrap/);
+    assert.equal($(w, '[role=tablist]').getAttribute('data-more'), null);
+  } finally { delete P.clientWidth; delete P.offsetLeft; delete P.offsetWidth; }
 });
 
 test('Stepper auto: a row, a column when narrow with more than 5 steps or very narrow', async () => {
@@ -266,4 +440,461 @@ test('Stepper auto: a row, a column when narrow with more than 5 steps or very n
     assert.equal(await dir(700, 3, 'vertical'), 'column');
     assert.equal(await dir(320, 8, 'horizontal'), 'row');
   } finally { delete P.clientWidth; }
+});
+
+/* ---- T455: names and rest props ---- */
+const nameOf = el => {
+  const by = el.getAttribute('aria-labelledby');
+  if (by) return by.split(' ').map(i => document.getElementById(i).textContent).join(' ');
+  return el.getAttribute('aria-label');
+};
+
+test('Checkbox and Switch: named by their label or by aria-label, one toggle per click, rest on the focusable element', async () => {
+  const seen = [];
+  const { box } = await mount(h('div', null,
+    h(ui.Checkbox, { label: 'Buy milk', onChange: v => seen.push(v), 'data-testid': 'c1', id: 'c1' }),
+    h(ui.Checkbox, { 'aria-label': 'Done: Walk dog', onChange: v => seen.push(v) }),
+    h(ui.Switch, { 'aria-label': 'Reminders', 'aria-describedby': 'x', invalid: true, required: true }),
+    h(ui.Switch, { label: 'Sync' })));
+  const [c1, c2] = box.querySelectorAll('[role=checkbox]'); const [s1, s2] = box.querySelectorAll('[role=switch]');
+  assert.equal(nameOf(c1), 'Buy milk'); assert.equal(nameOf(c2), 'Done: Walk dog');
+  assert.equal(c1.id, 'c1'); assert.equal(c1.getAttribute('data-testid'), 'c1');
+  assert.equal(c2.getAttribute('aria-labelledby'), null);
+  assert.equal(nameOf(s1), 'Reminders'); assert.equal(nameOf(s2), 'Sync');
+  assert.equal(s1.getAttribute('aria-describedby'), 'x'); assert.equal(s1.getAttribute('aria-invalid'), 'true'); assert.equal(s1.getAttribute('aria-required'), 'true');
+  assert.equal(c1.parentElement.tagName, 'LABEL'); // className, style and ref stay on the label
+  await click(c1); assert.deepEqual(seen, [true]); // one click, one toggle
+  await click(c1.parentElement.querySelector('span:last-child')); assert.deepEqual(seen, [true, false]); // click on the label text too
+  await key(c2, ' '); assert.deepEqual(seen, [true, false, true]);
+});
+
+test('Checkbox, Switch, Radio: name posts a hidden input; Radio group and options are named', async () => {
+  const { box } = await mount(h('form', null,
+    h(ui.Checkbox, { label: 'a', name: 'terms', defaultChecked: true, value: 'yes' }), h(ui.Checkbox, { label: 'b', name: 'off' }),
+    h(ui.Switch, { label: 'c', name: 'sw', defaultChecked: true }),
+    h(ui.Radio, { options: ['x', { value: 'y', label: 'Why' }], defaultValue: 'y', name: 'pick', 'aria-label': 'Letter', id: 'grp', 'data-k': '1' })));
+  const f = new window.FormData(box.firstChild);
+  assert.equal(f.get('terms'), 'yes'); assert.equal(f.get('off'), null); assert.equal(f.get('sw'), 'on'); assert.equal(f.get('pick'), 'y');
+  const g = $(box, '[role=radiogroup]');
+  assert.equal(g.getAttribute('aria-label'), 'Letter'); assert.equal(g.id, 'grp'); assert.equal(g.getAttribute('data-k'), '1');
+  assert.deepEqual([...box.querySelectorAll('[role=radio]')].map(nameOf), ['x', 'Why']);
+});
+
+test('Checkbox: disabled and invalid state, rest handlers still run', async () => {
+  let focused = 0;
+  const { box } = await mount(h(ui.Checkbox, { label: 'a', invalid: true, onFocus: () => focused++ }));
+  const c = $(box, '[role=checkbox]');
+  assert.equal(c.getAttribute('aria-invalid'), 'true');
+  await act(async () => { c.focus(); }); assert.equal(focused, 1);
+});
+
+test('Card and Tag: pass aria-*, id and data-* to the root', async () => {
+  const { box } = await mount(h('div', null, h(ui.Card, { title: 't', 'aria-label': 'Stat', id: 'k', 'data-x': '1', role: 'group' }), h(ui.Tag, { 'aria-label': 'Filter', id: 'g', 'data-y': '2' }, 'x')));
+  const c = $(box, '#k'), t = $(box, '#g');
+  assert.equal(c.getAttribute('aria-label'), 'Stat'); assert.equal(c.getAttribute('role'), 'group'); assert.equal(c.getAttribute('data-x'), '1');
+  assert.equal(t.getAttribute('aria-label'), 'Filter'); assert.equal(t.getAttribute('data-y'), '2');
+  assert.ok(c.getAttribute('data-pencil'), 'own drawing hooks kept');
+});
+
+test('Tabs and TabPanel: ids pair up, only the active panel shows and is a tab stop', async () => {
+  const App = () => { const [v, setV] = React.useState('a'); return h('div', null,
+    h(ui.Tabs, { id: 'views', items: ['a', { id: 'b c', label: 'B' }], value: v, onChange: setV }),
+    h(ui.TabPanel, { tabs: 'views', for: 'a', active: v === 'a' }, 'one'), h(ui.TabPanel, { tabs: 'views', for: 'b c', active: v === 'b c' }, 'two')); };
+  const { box } = await mount(h(App));
+  const t = [...box.querySelectorAll('[role=tab]')], p = [...box.querySelectorAll('[role=tabpanel]')];
+  assert.equal($(box, '[role=tablist]').id, 'views');
+  for (let i = 0; i < 2; i++) {
+    assert.equal(document.getElementById(t[i].getAttribute('aria-controls')), p[i]);
+    assert.equal(document.getElementById(p[i].getAttribute('aria-labelledby')), t[i]);
+  }
+  assert.ok(!/\s/.test(t[1].id));
+  assert.deepEqual(p.map(x => x.hidden), [false, true]); assert.deepEqual(p.map(x => x.tabIndex), [0, -1]);
+  t[0].focus(); await key(t[0], 'ArrowRight');
+  assert.equal(document.activeElement, t[1]);
+  assert.deepEqual(p.map(x => x.hidden), [true, false]);
+});
+
+test('Tabs without an id: no aria-controls to a panel that is not there', async () => {
+  const { box } = await mount(h(ui.Tabs, { items: ['a', 'b'] }));
+  assert.equal($(box, '[role=tab]').getAttribute('aria-controls'), null);
+});
+
+test('SkipLink: first tab stop, takes the content in focus; VisuallyHidden is clipped but present', async () => {
+  const { box } = await mount(h('div', null, h(ui.SkipLink, {}), h('button', null, 'x'), h(ui.Layout, { header: 'H' }, h(ui.VisuallyHidden, null, 'Hidden words'))));
+  const a = $(box, 'a.m-skip'), main = $(box, 'main');
+  assert.equal(a.getAttribute('href'), '#main'); assert.equal(main.id, 'main'); assert.equal(main.getAttribute('tabindex'), '-1');
+  assert.equal(box.querySelector('a, button, [tabindex="0"]'), a, 'first focusable in order');
+  await click(a); assert.equal(document.activeElement, main);
+  const v = [...box.querySelectorAll('span')].find(x => x.textContent === 'Hidden words');
+  assert.ok(v && v.getAttribute('style').includes('clip') && v.style.position === 'absolute' && v.style.width === '1px');
+  const { box: b2 } = await mount(h('div', null, h(ui.SkipLink, { href: '#c' }, 'Jump'), h(ui.Layout, { contentId: 'c', contentAs: 'div' }, 'x')));
+  await click($(b2, 'a')); assert.equal(document.activeElement.id, 'c');
+});
+
+test('Stat: label is read before the value, trend has arrow and words, icon is hidden', async () => {
+  const { box } = await mount(h(ui.Stat, { value: '42', label: 'Open notes', icon: 'file', delta: '+3', trend: 'up', hint: 'since Monday' }));
+  const kids = [...box.querySelectorAll('dl > *')].map(x => x.tagName + ':' + x.textContent);
+  assert.deepEqual(kids, ['DT:Open notes', 'DD:42', 'DD:Up: +3', 'DD:since Monday']);
+  assert.ok(box.querySelector('span[aria-hidden=true] svg'), 'icon is decoration');
+  assert.ok($(box, 'dd svg'), 'trend arrow');
+  const { box: b2 } = await mount(h(ui.Stat, { value: 1, label: 'x', delta: '0', trend: 'flat', trendLabel: 'Steady' }));
+  assert.match(b2.textContent, /Steady: 0/);
+  const { box: b3 } = await mount(h(ui.Stat, { value: 1, label: 'x' }));
+  assert.equal(b3.querySelectorAll('dd').length, 1);
+});
+
+test('List and ListItem: ul/li, divider between rows, content as button or link, actions in reading order, done and selected', async () => {
+  let clicked = 0;
+  const { box } = await mount(h(ui.List, { 'aria-label': 'Tasks', divided: true, gap: 2 },
+    h(ui.ListItem, { key: 'a', leading: h(ui.Checkbox, { 'aria-label': 'Buy milk', defaultChecked: true }), done: true, meta: 'Mon', revealActions: true, actions: [h(ui.IconButton, { key: 'e', icon: 'check', label: 'Edit Buy milk' }), h(ui.IconButton, { key: 'd', icon: 'x', label: 'Delete Buy milk' })] }, 'Buy milk'),
+    h(ui.ListItem, { key: 'b', onClick: () => clicked++, selected: true }, 'Walk dog'),
+    h(ui.ListItem, { key: 'c', href: '/c' }, 'Read')));
+  const ul = $(box, 'ul'); assert.equal(ul.getAttribute('aria-label'), 'Tasks');
+  const li = [...ul.children]; assert.deepEqual(li.map(x => x.tagName), ['LI', 'LI', 'LI']);
+  assert.deepEqual(li.map(x => x.querySelectorAll('[data-pencil="h-flow"]').length), [0, 1, 1]); // none above the first row
+  assert.equal(li[0].querySelector('.m-li-main button, .m-li-main a'), null, 'plain row has no control in the content');
+  assert.match(li[0].querySelector('.m-li-main span').getAttribute('style'), /line-through/);
+  assert.deepEqual([...li[0].querySelectorAll('[role=checkbox], button')].map(x => x.getAttribute('aria-label')), ['Buy milk', 'Edit Buy milk', 'Delete Buy milk']);
+  assert.ok(li[0].className.includes('m-li-reveal'));
+  const btn = li[1].querySelector('button.m-li-ctl'); await click(btn); assert.equal(clicked, 1);
+  assert.equal(li[1].getAttribute('aria-current'), 'true');
+  assert.equal(li[2].querySelector('a.m-li-ctl').getAttribute('href'), '/c');
+  const { box: b2 } = await mount(h(ui.List, { as: 'ol' }, h(ui.ListItem, null, 'x')));
+  assert.ok($(b2, 'ol > li'));
+});
+
+test('EmptyState: real heading, hidden icon, live is a status region, action is a normal control', async () => {
+  const { box } = await mount(h('div', null,
+    h(ui.EmptyState, { title: 'No notes', headingLevel: 2, action: h(ui.Button, null, 'Add') }, 'Write one.'),
+    h(ui.EmptyState, { title: 'No results', live: true, framed: true, size: 'sm' }),
+    h(ui.EmptyState, { icon: '', title: 'Plain' })));
+  const [a, b, c] = [...box.firstChild.children];
+  assert.equal(a.querySelector('h2').textContent, 'No notes'); assert.equal(a.getAttribute('role'), null);
+  assert.ok(a.querySelector('span[aria-hidden=true] svg')); assert.ok(a.querySelector('button'));
+  assert.equal(b.getAttribute('role'), 'status'); assert.ok(b.querySelector('h3')); assert.equal(b.getAttribute('data-pencil'), 'box-light dashed');
+  assert.equal(c.querySelector('svg'), null);
+});
+
+test('PageHeader: one heading of its level, focusable by headingRef, eyebrow and description are not headings', async () => {
+  const hr = React.createRef();
+  const { box } = await mount(h(ui.PageHeader, { eyebrow: 'Sheet 01', title: h(React.Fragment, null, 'Good ', h('em', null, 'morning')), description: 'Today', actions: h(ui.Button, null, 'New'), breadcrumb: h(ui.Breadcrumb, { items: [{ label: 'Home' }] }), headingRef: hr }));
+  assert.equal(box.querySelectorAll('h1,h2,h3,h4,h5,h6').length, 1);
+  const hd = $(box, 'h1'); assert.equal(hr.current, hd); assert.equal(hd.tabIndex, -1); assert.ok(hd.querySelector('em'));
+  assert.equal($(box, 'header').tagName, 'HEADER');
+  hr.current.focus(); assert.equal(document.activeElement, hd);
+  const { box: b2 } = await mount(h(ui.PageHeader, { title: 'T', level: 2 })); assert.ok($(b2, 'h2'));
+});
+
+test('SegmentedControl: radiogroup, one tab stop, arrows and Home/End move and select, name posts the value', async () => {
+  const got = [];
+  const { box } = await mount(h('form', null, h(ui.SegmentedControl, { 'aria-label': 'Sheet', options: ['ink', { value: 'blueprint', label: 'Blue' }, 'pencil'], defaultValue: 'ink', name: 'sheet', onChange: v => got.push(v) })));
+  const g = $(box, '[role=radiogroup]'), r = [...g.querySelectorAll('[role=radio]')];
+  assert.equal(g.getAttribute('aria-label'), 'Sheet');
+  assert.deepEqual(r.map(x => x.tabIndex), [0, -1, -1]); assert.deepEqual(r.map(x => x.getAttribute('aria-checked')), ['true', 'false', 'false']);
+  r[0].focus();
+  await key(r[0], 'ArrowRight'); assert.ok(document.activeElement === r[1], 'right');
+  await key(r[1], 'End'); assert.ok(document.activeElement === r[2], 'end');
+  await key(r[2], 'ArrowRight'); assert.ok(document.activeElement === r[0], 'wraps');
+  await key(r[0], 'ArrowLeft'); await key(r[2], 'Home');
+  assert.deepEqual(got, ['blueprint', 'pencil', 'ink', 'pencil', 'ink']);
+  assert.equal(new window.FormData(box.firstChild).get('sheet'), 'ink');
+  await click(r[1]); assert.equal(r[1].getAttribute('aria-checked'), 'true'); assert.deepEqual(r.map(x => x.tabIndex), [-1, 0, -1]);
+});
+
+test('SegmentedControl: disabled does nothing and has no tab stop', async () => {
+  let n = 0;
+  const { box } = await mount(h(ui.SegmentedControl, { options: ['a', 'b'], disabled: true, onChange: () => n++, 'aria-label': 'x' }));
+  const r = [...box.querySelectorAll('[role=radio]')];
+  await click(r[1]); await key(r[0], 'ArrowRight');
+  assert.equal(n, 0); assert.deepEqual(r.map(x => x.tabIndex), [-1, -1]);
+});
+
+/* ---- review fixes ---- */
+test('Card and Tag: consumer mouse handlers run alongside the hover drawing', async () => {
+  const log = [];
+  const { box } = await mount(h('div', null, h(ui.Card, { title: 't', interactive: true, id: 'k', onMouseEnter: () => log.push('card-in'), onMouseLeave: () => log.push('card-out') }),
+    h(ui.Tag, { id: 'g', onClick: () => log.push('click'), onMouseEnter: () => log.push('tag-in'), onMouseLeave: () => log.push('tag-out') }, 'x')));
+  const c = $(box, '#k'), t = $(box, '#g');
+  const ev = (el, type) => act(async () => { el.dispatchEvent(new window.MouseEvent(type, { bubbles: false })); });
+  assert.equal(t.getAttribute('data-pencil'), 'box-light dashed');
+  await ev(t, 'mouseover'); // React listens to mouseover/out for enter/leave
+  await act(async () => { t.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })); c.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })); });
+  assert.ok(log.includes('tag-in') && log.includes('card-in'), log.join());
+  assert.equal(t.getAttribute('data-pencil'), 'box'); assert.equal(c.getAttribute('data-pencil'), 'box');
+  await act(async () => { t.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })); });
+  assert.ok(log.includes('tag-out')); assert.equal(t.getAttribute('data-pencil'), 'box-light dashed');
+  await click(t); assert.ok(log.includes('click'));
+});
+
+test('Checkbox: controlled (follows the prop), disabled (no toggle, no tab stop); Switch: Space and Enter', async () => {
+  const seen = [];
+  const C = () => { const [v, setV] = React.useState(false); return h('div', null, h(ui.Checkbox, { label: 'c', checked: v, onChange: n => { seen.push(n); }, id: 'ctl' }), h('button', { id: 'set', onClick: () => setV(true) }, 's')); };
+  const { box } = await mount(h(C));
+  const c = $(box, '#ctl');
+  await key(c, ' '); assert.deepEqual(seen, [true]); assert.equal(c.getAttribute('aria-checked'), 'false', 'a controlled box waits for its parent');
+  await click($(box, '#set')); assert.equal(c.getAttribute('aria-checked'), 'true');
+  const sw = []; const { box: b2 } = await mount(h('div', null, h(ui.Switch, { label: 's', onChange: v => sw.push(v) }), h(ui.Switch, { label: 'd', disabled: true, onChange: () => sw.push('bad') })));
+  const [s1, s2] = b2.querySelectorAll('[role=switch]');
+  await key(s1, ' '); await key(s1, 'Enter'); await key(s2, ' '); await click(s2);
+  assert.deepEqual(sw, [true, false]); assert.equal(s2.tabIndex, -1); assert.equal(s2.getAttribute('aria-disabled'), 'true');
+  const { box: b3 } = await mount(h(ui.Checkbox, { label: 'x', disabled: true, onChange: () => sw.push('bad') }));
+  await click($(b3, '[role=checkbox]')); assert.deepEqual(sw, [true, false]);
+});
+
+test('SkipLink: a malformed escape in the hash does not throw', async () => {
+  const { box } = await mount(h('div', null, h(ui.SkipLink, { href: '#%E0%A4%A' }), h('main', { id: '%E0%A4%A' }, 'x')));
+  await click($(box, 'a')); assert.equal(document.activeElement.id, '%E0%A4%A');
+  const { box: b2 } = await mount(h(ui.SkipLink, { href: '#nothing-here' })); await click($(b2, 'a')); // no target: nothing happens
+});
+
+test('TabPanel: no Tabs id gives no ids; tab ids that differ never share a dom id; uncontrolled Tabs still pair', async () => {
+  const { box } = await mount(h('div', null, h(ui.TabPanel, { for: 'a', active: true }, 'x')));
+  const p = $(box, '[role=tabpanel]'); assert.ok(!p.id && !p.getAttribute('aria-labelledby'));
+  const { box: b2 } = await mount(h('div', null, h(ui.Tabs, { id: 'u', items: ['a b', 'a_b', 'a-b', 'a.b'], defaultValue: 'a_b' }),
+    ['a b', 'a_b', 'a-b', 'a.b'].map(id => h(ui.TabPanel, { key: id, tabs: 'u', for: id, active: id === 'a_b' }, id))));
+  const t = [...b2.querySelectorAll('[role=tab]')], pl = [...b2.querySelectorAll('[role=tabpanel]')];
+  assert.equal(new Set(t.map(x => x.id)).size, 4); assert.equal(new Set(pl.map(x => x.id)).size, 4);
+  t.forEach((x, i) => { assert.ok(!/\s/.test(x.id)); assert.equal(document.getElementById(x.getAttribute('aria-controls')), pl[i]); assert.equal(pl[i].getAttribute('aria-labelledby'), x.id); });
+  assert.deepEqual(t.map(x => x.getAttribute('aria-selected')), ['false', 'true', 'false', 'false']);
+});
+
+test('Tabs: aria-label reaches the tablist', async () => {
+  const { box } = await mount(h(ui.Tabs, { items: ['a'], 'aria-label': 'Views' }));
+  assert.equal($(box, '[role=tablist]').getAttribute('aria-label'), 'Views');
+});
+
+test('SegmentedControl: no options, arrow keys do nothing and do not throw', async () => {
+  const { box } = await mount(h(ui.SegmentedControl, { options: [], 'aria-label': 'x' }));
+  await key($(box, '[role=radiogroup]'), 'ArrowRight'); await key($(box, '[role=radiogroup]'), 'End');
+  assert.ok($(box, '[role=radiogroup]'));
+});
+
+test('List: divided with the default gap puts a valid offset, rows in a Fragment count as rows, the control fills the row', async () => {
+  const { box } = await mount(h(ui.List, { divided: true, 'aria-label': 'l' },
+    h(React.Fragment, null, h(ui.ListItem, { key: 'a' }, 'a'), h(ui.ListItem, { key: 'b', onClick() {} }, 'b')), h(ui.ListItem, { key: 'c' }, 'c')));
+  const li = [...$(box, 'ul').children];
+  assert.deepEqual(li.map(x => x.querySelectorAll('[data-pencil="h-flow"]').length), [0, 1, 1]);
+  assert.match($(box, 'ul').getAttribute('style'), /--m-list-gap:\s*0px/);
+  assert.ok(!/--m-list-gap:\s*var\(--space-0\)/.test($(box, 'ul').getAttribute('style')));
+  const ctl = $(box, '.m-li-ctl'), cs = ctl.getAttribute('style');
+  assert.match(cs, /align-self:\s*stretch/); assert.match(cs, /padding:\s*8px 0/);
+  const { box: b2 } = await mount(h(ui.List, { divided: true, gap: 4 }, h(ui.ListItem, { key: 'a' }, 'a'), h(ui.ListItem, { key: 'b' }, 'b')));
+  assert.match($(b2, 'ul').getAttribute('style'), /--m-list-gap:\s*var\(--space-4\)/);
+});
+
+test('PageHeader and EmptyState: heading levels are clamped to 1..6; invalid Checkbox and Switch draw red in pencil', async () => {
+  const { box } = await mount(h('div', null, h(ui.PageHeader, { title: 'a', level: 9 }), h(ui.PageHeader, { title: 'b', level: 0 }), h(ui.EmptyState, { title: 'c', headingLevel: 12 }), h(ui.EmptyState, { title: 'd', headingLevel: -3 }),
+    h(ui.Checkbox, { label: 'x', invalid: true }), h(ui.Switch, { label: 'y', invalid: true })));
+  assert.deepEqual([...box.querySelectorAll('h1,h2,h3,h4,h5,h6')].map(x => x.tagName), ['H6', 'H1', 'H6', 'H1']);
+  assert.equal($(box, '[role=checkbox]').getAttribute('data-pencil'), 'box-red'); assert.equal($(box, '[role=switch]').getAttribute('data-pencil'), 'box-red');
+});
+
+test('Textarea: label is bound, hint/error/counter describe it, invalid and required, ref is the textarea, onChange runs', async () => {
+  const ref = React.createRef(); let seen = '';
+  const { box } = await mount(h('div', null,
+    h(ui.Textarea, { ref, label: 'Notes', hint: 'Keep it short', maxLength: 20, required: true, defaultValue: 'abc', rows: 5, onChange: e => { seen = e.target.value; } }),
+    h(ui.Textarea, { label: 'Bad', error: 'Too short' }),
+    h(ui.Textarea, { label: 'Flag', invalid: true }),
+    h(ui.Textarea, { 'aria-label': 'bare', disabled: true })));
+  const [a, b, c, d] = box.querySelectorAll('textarea'), labels = box.querySelectorAll('label');
+  assert.equal(ref.current, a); assert.equal(a.rows, 5); assert.equal(a.maxLength, 20); assert.ok(a.required);
+  assert.equal(labels[0].getAttribute('for'), a.id); assert.equal(a.getAttribute('aria-invalid'), null);
+  const ids = a.getAttribute('aria-describedby').split(' ').map(i => document.getElementById(i).textContent);
+  assert.deepEqual(ids, ['Keep it short', '3/20']);
+  await act(async () => { const set = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set; set.call(a, 'hello'); a.dispatchEvent(new window.Event('input', { bubbles: true })); });
+  assert.equal(seen, 'hello'); assert.equal(document.getElementById(a.getAttribute('aria-describedby').split(' ')[1]).textContent, '5/20');
+  assert.equal(b.getAttribute('aria-invalid'), 'true'); const e = document.getElementById(b.getAttribute('aria-describedby')); assert.equal(e.textContent, 'Too short'); assert.equal(e.getAttribute('role'), 'alert');
+  assert.equal(c.getAttribute('aria-invalid'), 'true'); assert.equal(c.getAttribute('aria-describedby'), null);
+  assert.equal(b.parentElement.getAttribute('data-pencil'), 'box-red'); assert.equal(a.parentElement.getAttribute('data-pencil'), 'box-light field');
+  assert.ok(d.disabled); assert.equal(d.getAttribute('aria-label'), 'bare');
+});
+
+test('Textarea: autoSize sets a height from the content and stops at maxRows; controlled value counts', async () => {
+  const { box } = await mount(h('div', null, h(ui.Textarea, { autoSize: true, maxRows: 2, 'aria-label': 'g', defaultValue: 'x' }), h(ui.Textarea, { 'aria-label': 'c', value: 'four', maxLength: 10, onChange() {} })));
+  const [a, c] = box.querySelectorAll('textarea');
+  assert.match(a.getAttribute('style'), /height:/); assert.match(a.getAttribute('style'), /resize:\s*none/);
+  assert.match(c.getAttribute('style'), /resize:\s*vertical/); assert.ok(box.textContent.endsWith('4/10'));
+});
+
+test('Alert: role and word per variant, icon hidden, optional title, dismiss is a named button, role and rest props pass through', async () => {
+  const ref = React.createRef(); let closed = 0;
+  const { box } = await mount(h('div', null,
+    h(ui.Alert, { ref, variant: 'error', title: 'Could not save', onDismiss: () => { closed++; } }, 'Try again.'),
+    h(ui.Alert, { variant: 'warning', title: 'w' }), h(ui.Alert, { variant: 'success', title: 's' }), h(ui.Alert, { title: 'i', id: 'ax', 'data-k': '1' }),
+    h(ui.Alert, { variant: 'info', role: 'note', dismissLabel: 'Chiudi', onDismiss() {} }, 'No title'), h(ui.Alert, { variant: 'nope' }, 'x')));
+  const al = [...box.firstChild.children];
+  assert.equal(ref.current, al[0]);
+  assert.deepEqual(al.map(x => x.getAttribute('role')), ['alert', 'alert', 'status', 'status', 'note', 'status']);
+  assert.deepEqual(al.slice(0, 4).map(x => x.textContent.split(':')[0]), ['Error', 'Warning', 'Success', 'Information']);
+  assert.ok(al[0].querySelector('span[aria-hidden=true] svg')); assert.equal(al[3].id, 'ax'); assert.equal(al[3].getAttribute('data-k'), '1');
+  assert.equal(al[1].querySelector('button'), null);
+  const btn = al[0].querySelector('button'); assert.equal(btn.getAttribute('aria-label'), 'Dismiss'); assert.equal(btn.type, 'button');
+  await click(btn); assert.equal(closed, 1);
+  assert.equal(al[4].querySelector('button').getAttribute('aria-label'), 'Chiudi'); assert.ok(al[4].textContent.includes('No title'));
+});
+
+test('Textarea and Alert render in all three modes with the mode attribute', async () => {
+  for (const mode of ['ink', 'pencil', 'blueprint']) {
+    const { box } = await mount(h(ui.MatitaProvider, { mode }, h(ui.Textarea, { label: 'a' }), h(ui.Alert, { title: 't', mode })));
+    assert.ok($(box, 'textarea')); assert.ok($(box, '[role=status]'));
+  }
+});
+
+test('Dialog, Toast and Alert: English labels by default, each can be replaced', async () => {
+  const none = () => {};
+  const { box } = await mount(h('div', null,
+    h(ui.Dialog, { inline: true, title: 'a', onClose: none }), h(ui.Dialog, { inline: true, title: 'b', onClose: none, closeLabel: 'Chiudi' }),
+    h(ui.Toast, { title: 'a', onClose: none }), h(ui.Toast, { title: 'b', onClose: none, dismissLabel: 'Ignora' })));
+  assert.deepEqual([...box.querySelectorAll('button')].map(b => b.getAttribute('aria-label')), ['Close', 'Chiudi', 'Dismiss', 'Ignora']);
+  assert.equal(box.querySelectorAll('button')[1].getAttribute('title'), 'Chiudi');
+  const spoken = async p => { const { box: b } = await mount(h(ui.Alert, p, 'x')); return b.firstChild.lastElementChild.textContent; };
+  for (const [variant, word] of [['info', 'Information'], ['success', 'Success'], ['warning', 'Warning'], ['error', 'Error']]) assert.equal(await spoken({ variant }), word + ':x');
+  assert.equal(await spoken({ variant: 'error', variantLabel: 'Errore' }), 'Errore:x');
+  assert.equal(await spoken({ variantLabel: '' }), 'x');
+});
+
+test('Alert: danger renders exactly like error; an unknown variant is info', async () => {
+  const html = async variant => (await mount(h(ui.Alert, { variant, title: 't', onDismiss: () => {} }, 'x'))).box.innerHTML;
+  const [error, danger, nope, info] = [await html('error'), await html('danger'), await html('nope'), await html('info')];
+  // icons are drawn from their name, so the same name gives the same markup
+  assert.equal(danger, error);
+  assert.match(danger, /role="alert"/);
+  assert.match(danger, /data-variant="error"/);
+  assert.equal(nope, info);
+});
+
+test('Button and IconButton: type is button unless asked, so they do not send a form; a link gets no type', async () => {
+  let sent = 0;
+  const { box } = await mount(h('form', { onSubmit: e => { e.preventDefault(); sent++; } },
+    h(ui.Button, null, 'a'), h(ui.IconButton, { icon: 'x', label: 'b' }), h(ui.IconButton, { icon: 'x', label: 'c', type: undefined }),
+    h(ui.Button, { type: 'submit' }, 'd'), h(ui.IconButton, { icon: 'check', label: 'e', type: 'submit' }), h(ui.Button, { type: 'reset' }, 'f'), h(ui.Button, { href: '/x' }, 'g')));
+  const b = [...box.querySelectorAll('button')];
+  assert.deepEqual(b.map(x => x.getAttribute('type')), ['button', 'button', 'button', 'submit', 'submit', 'reset']);
+  assert.equal($(box, 'a').getAttribute('type'), null);
+  for (const x of b.slice(0, 3)) await click(x);
+  assert.equal(sent, 0);
+  await click(b[3]); await click(b[4]);
+  assert.equal(sent, 2);
+});
+
+test('Select: hint and error describe the button, error marks it invalid, required is marked and said', async () => {
+  const ref = React.createRef();
+  const { box } = await mount(h('div', null,
+    h(ui.Select, { label: 'Pen', options: ['HB'], hint: 'Pick one', id: 'pen', 'aria-describedby': 'mine', ref }),
+    h(ui.Select, { label: 'Pen', options: ['HB'], hint: 'Pick one', error: 'Required', required: true }),
+    h(ui.Select, { options: ['HB'], 'aria-label': 'Grade', 'data-x': '1' })));
+  const [a, b, c] = box.querySelectorAll('[role=combobox]');
+  const text = id => box.ownerDocument.getElementById(id)?.textContent;
+  assert.equal(a.id, 'pen'); assert.equal(ref.current, a);
+  const [mine, hintId] = a.getAttribute('aria-describedby').split(' ');
+  assert.equal(mine, 'mine'); assert.equal(text(hintId), 'Pick one');
+  assert.equal(a.getAttribute('aria-invalid'), null); assert.equal(a.getAttribute('aria-required'), null);
+  assert.equal(a.getAttribute('aria-labelledby').split(' ')[1], 'pen');
+  assert.equal(b.getAttribute('aria-invalid'), 'true'); assert.equal(b.getAttribute('aria-required'), 'true');
+  assert.equal(text(b.getAttribute('aria-describedby')), 'Required');
+  assert.equal(box.ownerDocument.getElementById(b.getAttribute('aria-describedby')).getAttribute('role'), 'alert');
+  assert.ok(!box.children[0].children[1].textContent.includes('Pick one'), 'error replaces the hint');
+  assert.equal(box.ownerDocument.getElementById(b.getAttribute('aria-labelledby').split(' ')[0]).textContent, 'Pen *');
+  assert.equal(b.getAttribute('data-pencil'), 'box-red');
+  assert.equal(c.getAttribute('aria-label'), 'Grade'); assert.equal(c.getAttribute('aria-labelledby'), null); assert.equal(c.getAttribute('data-x'), '1');
+  assert.equal(c.getAttribute('aria-describedby'), null);
+});
+
+test('Select: a caller handler runs beside the built-in ones', async () => {
+  const seen = [];
+  const { box } = await mount(h(ui.Select, { options: ['a', 'b'], onClick: () => seen.push('click'), onKeyDown: e => seen.push(e.key), onBlur: () => seen.push('blur') }));
+  const b = $(box, '[role=combobox]');
+  await act(async () => { b.focus(); }); await click(b); assert.equal(b.getAttribute('aria-expanded'), 'true');
+  await key(b, 'Escape'); assert.equal(b.getAttribute('aria-expanded'), 'false');
+  await act(async () => { b.blur(); });
+  assert.deepEqual(seen, ['click', 'Escape', 'blur']);
+});
+
+test('Textarea: rows is respected in both sizes; sm starts at two', async () => {
+  const { box } = await mount(h('div', null, h(ui.Textarea, { label: 'a' }), h(ui.Textarea, { label: 'b', size: 'sm' }), h(ui.Textarea, { label: 'c', size: 'sm', rows: 6 }), h(ui.Textarea, { label: 'd', size: 'sm', rows: 1 })));
+  const t = [...box.querySelectorAll('textarea')];
+  assert.deepEqual(t.map(x => x.rows), [3, 2, 6, 1]);
+  assert.deepEqual(t.map(x => x.style.minHeight), ['83px', '62px', '146px', '41px']);
+});
+
+test('Tabs and SegmentedControl can shrink inside grid and flex parents, and leave position to the stylesheet', async () => {
+  const { box } = await mount(h('div', null, h(ui.Tabs, { items: ['a', 'b'] }), h(ui.SegmentedControl, { options: ['a', 'b'], 'aria-label': 'x' })));
+  for (const sel of ['[role=tablist]', '[role=radiogroup]']) {
+    const s = $(box, sel).getAttribute('style');
+    assert.match(s, /min-width: 0/, sel); assert.doesNotMatch(s, /position:/, sel);
+  }
+  assert.match(readFileSync('dist/ui.css', 'utf8'), /:where\(\.m-tabs, \.m-seg\) \{ position: relative; \}/);
+});
+
+test('Tabs right to left: the hidden tabs are on the left, and the row still scrolls', async () => {
+  const P = dom.window.HTMLElement.prototype;
+  const at = el => [...el.parentNode.children].indexOf(el);
+  Object.defineProperty(P, 'clientWidth', { get() { return this.getAttribute('role') === 'tablist' ? 200 : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetLeft', { get() { return this.getAttribute('role') === 'tab' ? 100 - at(this) * 100 : 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetWidth', { get() { return this.getAttribute('role') === 'tab' ? 100 : 0; }, configurable: true });
+  Object.defineProperty(P, 'scrollLeft', { get() { return 0; }, set() {}, configurable: true }); // as a browser clamps it at the start
+  const real = window.getComputedStyle;
+  window.getComputedStyle = () => ({ direction: 'rtl' });
+  try {
+    const { box } = await mount(h(ui.Tabs, { items: ['a', 'b', 'c', 'd'] }));
+    assert.equal($(box, '[role=tablist]').getAttribute('data-more'), 'start', 'fade on the left edge, where the rest is');
+    assert.ok($(box, '[role=tablist]').hasAttribute('data-scrolls'));
+  } finally { window.getComputedStyle = real; delete P.clientWidth; delete P.offsetLeft; delete P.offsetWidth; delete P.scrollLeft; }
+});
+
+test('pencil in a Table: overlays stop at the table edge, anything sticking out of it is not cut', async () => {
+  const P = dom.window.HTMLElement.prototype;
+  const rect = (l, t, w, ht) => ({ left: l, top: t, right: l + w, bottom: t + ht, width: w, height: ht });
+  const rects = { table: rect(0, 0, 300, 103), cell: rect(200, 60, 100, 40), menu: rect(150, 90, 200, 150) };
+  const real = P.getBoundingClientRect, mo = globalThis.MutationObserver, gcs = globalThis.getComputedStyle;
+  P.getBoundingClientRect = function () { return rects[this.getAttribute('data-t')] || rect(0, 0, 0, 0); };
+  Object.defineProperty(P, 'offsetWidth', { get() { return rects[this.getAttribute('data-t')]?.width || 0; }, configurable: true });
+  Object.defineProperty(P, 'offsetHeight', { get() { return rects[this.getAttribute('data-t')]?.height || 0; }, configurable: true });
+  globalThis.MutationObserver = dom.window.MutationObserver; globalThis.getComputedStyle = dom.window.getComputedStyle;
+  try {
+    const row = (k, content) => h('tr', { key: k }, h('td', { 'data-t': k, 'data-pencil': 'rule-b' }, content));
+    const view = keys => h(ui.DrawingMode, { mode: 'pencil', animate: false }, h('div', { className: 'm-table-scroll' },
+      h('table', { 'data-t': 'table' }, h('tbody', null, keys.map(k => row(k, k === 'cell' && h('div', { 'data-t': 'menu', 'data-pencil': 'box' })))))));
+    rects.upper = rect(200, 20, 100, 40);
+    const { box, root } = await mount(view(['upper', 'cell']));
+    const svg = sel => box.querySelector(sel + ' > svg[data-pencil-overlay]');
+    const cell = svg('[data-t=cell]'), menu = svg('[data-t=menu]'), height = k => svg('[data-t=' + k + ']').getAttribute('height');
+    assert.equal(height('upper'), '68'); // 14 above and below
+    assert.equal(cell.getAttribute('width'), '114'); // 14 on the left, nothing past the right edge
+    assert.equal(cell.getAttribute('height'), '56'); // 14 above, 2 of the table's 3px below
+    assert.match(cell.getAttribute('style'), /overflow: hidden/);
+    assert.equal(menu.getAttribute('width'), '228'); assert.match(menu.getAttribute('style'), /overflow: visible/);
+    /* sorted: the upper row is now the last one, same size, so only its place changed */
+    rects.upper = rect(200, 60, 100, 40); rects.cell = rect(200, 20, 100, 40);
+    await act(async () => { root.render(view(['cell', 'upper'])); });
+    assert.equal(height('upper'), '56'); assert.equal(height('cell'), '68');
+    /* the last row removed: the one above it is at the edge now */
+    rects.table = rect(0, 0, 300, 63);
+    await act(async () => { root.render(view(['cell'])); });
+    assert.equal(height('cell'), '56');
+    await act(async () => { root.unmount(); });
+  } finally { P.getBoundingClientRect = real; delete P.offsetWidth; delete P.offsetHeight; globalThis.MutationObserver = mo; globalThis.getComputedStyle = gcs; }
+});
+
+test('Input: the name is the label text only; hint, error and suffix are the description', async () => {
+  const { box } = await mount(h(ui.Input, { label: 'Amount', suffix: 'EUR', error: 'Required', 'aria-describedby': 'own' }));
+  const input = $(box, 'input'), label = $(box, 'label');
+  assert.equal(label.textContent, 'Amount'); assert.equal(label.htmlFor, input.id);
+  assert.equal(input.closest('label'), null);
+  const d = input.getAttribute('aria-describedby').split(' ');
+  assert.equal(d[0], 'own');
+  assert.deepEqual(d.slice(1).map(id => document.getElementById(id).textContent), ['EUR', 'Required']);
+  /* a click on the box around the field still lands in it */
+  await act(async () => { input.parentNode.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true })); });
+  assert.equal(document.activeElement, input);
+});
+
+test('Breadcrumb label, Tabs count colour, Toast dismiss size', async () => {
+  const { box } = await mount(h('div', null, h(ui.Breadcrumb, { label: 'Percorso', items: [{ label: 'a' }] }), h(ui.Breadcrumb, { items: [{ label: 'b' }] }),
+    h(ui.Tabs, { variant: 'segmented', numbered: true, items: [{ id: 'a', label: 'A', count: 3 }, { id: 'b', label: 'B', count: 4 }] }), h(ui.Toast, { onClose: () => {} }, 'x')));
+  assert.deepEqual([...box.querySelectorAll('nav')].map(n => n.getAttribute('aria-label')), ['Percorso', 'Breadcrumb']);
+  const spans = [...box.querySelectorAll('[role=tab] span')].map(s => s.style.color);
+  assert.deepEqual(spans, ['inherit', 'inherit', 'var(--ink-3)', 'var(--ink-3)']);
+  const x = $(box, 'button[aria-label=Dismiss]');
+  assert.equal(x.style.width, '24px'); assert.equal(x.style.height, '24px');
 });

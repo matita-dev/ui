@@ -8,13 +8,13 @@
 /* Redline — annotation / markup only */
 --red-100:#FDE6E2;--red-500:#E0442B;--red-600:#B8321D;
 /* Semantic support */
---green-100:#DDF2E6;--green-500:#1E8A55;--amber-100:#FBEFD2;--amber-500:#C07A0B;
+--green-100:#DDF2E6;--green-500:#1E8A55;--green-600:#17683F;--amber-100:#FBEFD2;--amber-500:#C07A0B;--amber-600:#865300;
 /* Linework (always drawn in ink at an alpha) */
---line-strong:#14161B;--line-1:rgba(20,22,27,.22);--line-2:rgba(20,22,27,.14);--line-3:rgba(20,22,27,.08);--line-blue:rgba(39,72,245,.35);
+--line-strong:#14161B;--line-1:rgba(20,22,27,.22);--line-field:rgba(20,22,27,.49);--line-2:rgba(20,22,27,.14);--line-3:rgba(20,22,27,.08);--line-blue:rgba(39,72,245,.35);
 
 /* Semantic aliases */
 --surface-page:var(--paper-1);--surface-card:var(--paper-0);--surface-sunken:var(--paper-2);--surface-inverse:var(--ink-1);--surface-accent:var(--blue-500);--surface-accent-soft:var(--blue-50);
---text-primary:var(--ink-1);--text-body:var(--ink-2);--text-muted:var(--ink-3);--text-faint:var(--ink-4);--text-inverse:var(--paper-0);--text-accent:var(--blue-500);--text-redline:var(--red-500);--text-on-accent:#FFFFFF;
+--text-primary:var(--ink-1);--text-body:var(--ink-2);--text-muted:var(--ink-3);--text-faint:var(--ink-4);--text-placeholder:var(--ink-3);--text-inverse:var(--paper-0);--text-accent:var(--blue-500);--text-redline:var(--red-500);--text-on-accent:#FFFFFF;
 --border-frame:var(--line-strong);--border-default:var(--line-1);--border-subtle:var(--line-2);--border-guide:var(--line-2);--border-focus:var(--blue-500);
 --status-success:var(--green-500);--status-success-bg:var(--green-100);--status-warning:var(--amber-500);--status-warning-bg:var(--amber-100);--status-danger:var(--red-500);--status-danger-bg:var(--red-100);--status-info:var(--blue-500);--status-info-bg:var(--blue-100);
 }

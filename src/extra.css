@@ -41,6 +41,9 @@
 }
 
 .m-table-scroll { max-width: 100%; overflow-x: auto; }
+/* In pencil and with a drawn hand the strokes stop at the table's edge (DrawingMode), so they add no scrollbar; the 3px are room
+   for the last rule. The table itself clips nothing: a menu or list opened in a cell stays reachable by scrolling. */
+:is([data-mode="pencil"], [data-hand="on"]) .m-table-scroll > table { padding-bottom: 3px; }
 /* Touch screens: controls that are 32 to 34px with a mouse reach the 44px a finger needs. */
 @media (pointer: coarse) { .m-root { --m-hit: 44px; --m-hit-row: 44px; } }
 
@@ -61,3 +64,46 @@
   .m-layout > .m-layout-body > .m-rule-v { display: none; }
   .m-layout > .m-layout-body > .m-rule-h { display: block; }
 }
+
+/* Skip link: out of sight until it takes focus, then top-left above everything. It is moved, not hidden, so it stays the first tab stop.
+   The content a skip link lands on takes focus without a ring of its own (the focus is the jump, not a control). */
+.m-skip { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 10px 16px; background: var(--ink-1); color: var(--paper-0); border: var(--stroke-frame) solid var(--ink-1); border-radius: var(--radius-control); font: var(--fw-medium) 14px/1.25 var(--font-sans); text-decoration: none; transform: translateY(-300%); }
+.m-skip:focus { transform: none; }
+.m-layout-content:focus { outline: none; }
+/* `.m-root a` (link colour, underline) is more specific than .m-skip alone, so the skip link names itself over it in every state. */
+.m-root a.m-skip, .m-root a.m-skip:hover, .m-root a.m-skip:focus { color: var(--paper-0); text-decoration: none; }
+
+/* ListItem with revealActions: a mouse sees the actions on hover, a finger always, and anyone with focus in the row always. */
+@media (hover: hover) and (pointer: fine) {
+  .m-li-reveal:not(:hover):not(:focus-within) > .m-li-actions { opacity: 0; }
+}
+.m-li-ctl:focus-visible { outline-offset: -2px; }
+
+/* PageHeader: a stressed word in the heading takes the serif italic; the heading takes focus without a ring (it is focused by the app on a route change, not a control). */
+.m-ph-title em { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+.m-ph-title:focus { outline: none; }
+
+/* The tabs are measured from their own row. :where, so an app's sticky or absolute through className still wins. */
+:where(.m-tabs, .m-seg) { position: relative; }
+
+/* Tabs wider than their space are a scroll box, which would clip the ring: it moves inside the tab then. */
+.m-tabs[data-scrolls] > .m-tab:focus-visible { outline-offset: -2px; }
+
+/* Placeholders were the browser's grey (under 2:1 on blueprint). Only the library's fields: a plain input of the app's keeps the
+   browser's white box, where a blueprint token would be unreadable. :where keeps any rule of your own stronger. */
+:where(.m-field)::placeholder { color: var(--text-placeholder); opacity: 1; }
+
+/* SegmentedControl: the ring sits inside the control's own padding, so its scroll box never clips it. */
+.m-seg-opt:focus-visible { outline-offset: 0; }
+
+/* Stat: the icon is placed against the tile's corner. :where, so an app's own position through className still wins. */
+:where(.m-stat) { position: relative; }
+
+/* Tag with onClick and onRemove: the label is a button inside the tag's own box, so its ring sits inside it. */
+.m-tag-main:focus-visible { outline-offset: 1px; }
+/* Tag remove x: its 24px hit area reaches the tag's edges and the label's last letter, so the ring sits inside it, clear of both. The x is drawn lighter
+   than the label, but not while focused: the opacity would fade the ring too. */
+.m-tag-x { opacity: .7; }
+.m-tag-x:focus-visible { outline-offset: -4px; opacity: 1; }
+/* In a selected tag both rings are drawn on the fill, where the library's ring colour is too faint: they take the tag's text colour. */
+.m-tag-main[data-selected]:focus-visible, .m-tag-x[data-selected]:focus-visible { outline-color: currentColor; }

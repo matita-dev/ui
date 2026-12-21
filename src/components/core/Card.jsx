@@ -1,9 +1,9 @@
 import React from 'react';
 import { CornerMarks } from '../drafting/CornerMarks.jsx';
-export const Card=React.forwardRef(function Card({eyebrow,title,children,media,footer,marks=false,interactive=false,href,padding='clamp(16px,3.5vw,24px)',className,style},ref){
+export const Card=React.forwardRef(function Card({eyebrow,title,children,media,footer,marks=false,interactive=false,href,padding='clamp(16px,3.5vw,24px)',className,style,...rest},ref){
   const [hov,setHov]=React.useState(false);
   const Tag=href?'a':'div';const on=interactive&&hov;
-  return <Tag ref={ref} className={className} data-pencil={marks?undefined:on?'box':'box-light'} href={href} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+  return <Tag ref={ref} {...rest} className={className} data-pencil={marks?undefined:on?'box':'box-light'} href={href} onMouseEnter={e=>{rest.onMouseEnter&&rest.onMouseEnter(e);setHov(true)}} onMouseLeave={e=>{rest.onMouseLeave&&rest.onMouseLeave(e);setHov(false)}}
     style={{position:'relative',display:'flex',flexDirection:'column',background:'var(--surface-card)',color:'inherit',textDecoration:'none',
     border:marks?'0':'var(--stroke-frame) solid '+(on?'var(--ink-1)':'var(--line-1)'),borderRadius:marks?0:'var(--radius-card)',
     transform:on?'translate(-2px,-2px)':'none',boxShadow:on?'var(--shadow-plate)':'none',cursor:interactive?'pointer':'default',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { CornerMarks } from '../drafting/CornerMarks.jsx';
 import { IconButton } from '../core/IconButton.jsx';
-export const Dialog=React.forwardRef(function Dialog({open=true,onClose,eyebrow,title,children,footer,width=480,inline=false,marks=true,className},ref){
+export const Dialog=React.forwardRef(function Dialog({open=true,onClose,eyebrow,title,children,footer,width=480,inline=false,marks=true,className,closeLabel='Close'},ref){
   const pr=React.useRef(null);const tid=React.useId();
   const setRef=React.useCallback(n=>{pr.current=n;if(typeof ref==='function')ref(n);else if(ref)ref.current=n;},[ref]);
   /* focus moves into the dialog and comes back to where it was when it closes */
@@ -22,7 +22,7 @@ export const Dialog=React.forwardRef(function Dialog({open=true,onClose,eyebrow,
         {eyebrow&&<span style={{font:'var(--fw-medium) 11px/1 var(--font-mono)',letterSpacing:'var(--tracking-label)',textTransform:'uppercase',color:'var(--blue-500)'}}>{eyebrow}</span>}
         {title&&<h3 id={tid} style={{margin:0,font:'var(--fw-medium) 22px/1.2 var(--font-sans)',letterSpacing:'-0.02em',color:'var(--ink-1)'}}>{title}</h3>}
       </div>
-      {onClose&&<IconButton icon="x" label="Close" variant="ghost" size="sm" onClick={onClose}/>}
+      {onClose&&<IconButton icon="x" label={closeLabel} variant="ghost" size="sm" onClick={onClose}/>}
     </div>
     <div style={{padding:'14px 24px 24px',minHeight:0,overflowY:'auto',font:'var(--fw-regular) 15px/1.55 var(--font-sans)',color:'var(--text-body)'}}>{children}</div>
     {footer&&<div data-pencil="rule-t rule-light dashed" style={{display:'flex',justifyContent:'flex-end',gap:8,padding:'14px 24px',borderTop:'var(--stroke-frame) dashed var(--line-1)',background:'var(--paper-1)'}}>{footer}</div>}

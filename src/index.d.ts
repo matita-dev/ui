@@ -91,6 +91,7 @@ export interface ButtonOwn extends Base<HTMLElement> {
   /** Renders an <a> instead of a <button>. */
   href?: string;
   onClick?: React.MouseEventHandler<HTMLElement>;
+  /** Default 'button': in a form, pass 'submit' on the button that sends it. */
   type?: 'button' | 'submit' | 'reset';
 }
 export const Button: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, ButtonOwn>>>;
@@ -103,6 +104,8 @@ export interface IconButtonOwn extends Base<HTMLButtonElement> {
   size?: 'sm' | 'md';
   disabled?: boolean;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
+  /** Default 'button'. */
+  type?: 'button' | 'submit' | 'reset';
 }
 export const IconButton: React.ForwardRefExoticComponent<WithMode<Native<HTMLButtonElement, IconButtonOwn>>>;
 
@@ -112,15 +115,19 @@ export interface BadgeOwn extends Base<HTMLSpanElement> {
 }
 export const Badge: React.ForwardRefExoticComponent<WithMode<BadgeOwn>>;
 
-export interface TagOwn extends Base<HTMLSpanElement> {
+export interface TagOwn extends Base<HTMLElement> {
   selected?: boolean;
-  onClick?: React.MouseEventHandler<HTMLSpanElement>;
+  /** Makes the tag a real button (a tab stop; Enter and Space). Without it the tag is a plain span. */
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  /** With onClick: the button is disabled and leaves the tab order. */
+  disabled?: boolean;
   /** Shows a remove button. */
   onRemove?: () => void;
   /** Accessible name of the remove button. Default 'Remove'. */
   removeLabel?: string;
 }
-export const Tag: React.ForwardRefExoticComponent<WithMode<TagOwn>>;
+/** Other attributes (aria-*, id, data-*, role...) go on the root; with onClick and onRemove, aria-* go to the label button and the rest to the root span. */
+export const Tag: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, TagOwn>>>;
 
 export interface CardOwn extends Base<HTMLElement> {
   eyebrow?: React.ReactNode;
@@ -134,7 +141,8 @@ export interface CardOwn extends Base<HTMLElement> {
   href?: string;
   padding?: number | string;
 }
-export const Card: React.ForwardRefExoticComponent<WithMode<CardOwn>>;
+/** Other attributes (aria-*, id, data-*, role...) go on the root. */
+export const Card: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, CardOwn>>>;
 
 export interface IconOwn extends Omit<React.SVGAttributes<SVGSVGElement>, 'name' | 'color'> {
   /** Icon name from @matita/icons. */
@@ -145,7 +153,39 @@ export interface IconOwn extends Omit<React.SVGAttributes<SVGSVGElement>, 'name'
 }
 export const Icon: React.ForwardRefExoticComponent<WithMode<IconOwn> & React.RefAttributes<SVGSVGElement>>;
 
-/* ---- Forms ---- */
+export interface PageHeaderOwn extends Omit<Base<HTMLElement>, 'children'> {
+  eyebrow?: React.ReactNode;
+  /** The heading. A node, so <em>word</em> is set in the serif italic. */
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  /** Buttons at the end; they wrap under the text when there is no room beside it. */
+  actions?: React.ReactNode;
+  /** Shown above the heading, such as a Breadcrumb. */
+  breadcrumb?: React.ReactNode;
+  /** Heading level, 1 to 6. Default 1. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Ref of the heading itself (tabIndex -1), to move focus there when the route changes. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
+}
+export const PageHeader: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, PageHeaderOwn>>>;
+
+export interface EmptyStateOwn extends Base<HTMLDivElement> {
+  /** Icon name from @matita/icons; decoration only. Default 'inbox'; pass '' for none. */
+  icon?: string;
+  /** The heading. */
+  title?: React.ReactNode;
+  /** Children are the line or two of explanation. */
+  /** A control under the text, such as a Button. */
+  action?: React.ReactNode;
+  size?: 'sm' | 'md';
+  /** Heading level, 1 to 6. Default 3. */
+  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** A dashed outline. */
+  framed?: boolean;
+  /** role=status. Changes to a status region that is already on the page are announced; one that mounts already filled may not be, so keep it mounted and change its content (or move focus to it) if the change must be heard. */
+  live?: boolean;
+}
+export const EmptyState: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, EmptyStateOwn>>>;
 
 export interface InputOwn extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'style' | 'className'> {
   label?: React.ReactNode;
@@ -155,16 +195,46 @@ export interface InputOwn extends Omit<React.InputHTMLAttributes<HTMLInputElemen
   icon?: string;
   suffix?: React.ReactNode;
   size?: Size;
-  /** Applied to the wrapping <label>. */
+  /** Applied to the outer box. */
   className?: string;
   style?: React.CSSProperties;
 }
 export const Input: React.ForwardRefExoticComponent<WithMode<InputOwn> & React.RefAttributes<HTMLInputElement>>;
 
+export interface TextareaOwn extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'style' | 'className'> {
+  label?: React.ReactNode;
+  hint?: React.ReactNode;
+  /** Error message (role=alert, linked by aria-describedby); also turns the field red. */
+  error?: React.ReactNode;
+  /** Red and aria-invalid without a message. */
+  invalid?: boolean;
+  required?: boolean;
+  /** Visible rows. Default 3. */
+  rows?: number;
+  /** Limits the text and shows an "n/max" counter, part of the field's description. */
+  maxLength?: number;
+  /** Grow with the text instead of scrolling. */
+  autoSize?: boolean;
+  /** With autoSize, the most rows it grows to before it scrolls. */
+  maxRows?: number;
+  /** 'sm' starts at two rows unless `rows` says otherwise. */
+  size?: 'sm' | 'md';
+  /** Applied to the wrapper. */
+  className?: string;
+  style?: React.CSSProperties;
+}
+export const Textarea: React.ForwardRefExoticComponent<WithMode<TextareaOwn> & React.RefAttributes<HTMLTextAreaElement>>;
+
 export type Option = string | { value: string; label: React.ReactNode };
 
-export interface SelectOwn {
+export interface SelectOwn extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'value' | 'defaultValue' | 'onChange' | 'name' | 'type' | 'role' | 'disabled' | 'className' | 'style'> {
   label?: React.ReactNode;
+  /** Text under the field, part of its description. */
+  hint?: React.ReactNode;
+  /** Error message (role=alert, linked by aria-describedby, aria-invalid); replaces the hint and turns the field red. */
+  error?: React.ReactNode;
+  /** Marks the label and sets aria-required. The form does not validate it: check the value yourself. */
+  required?: boolean;
   options?: Option[];
   value?: string;
   defaultValue?: string;
@@ -178,17 +248,27 @@ export interface SelectOwn {
   className?: string;
   style?: React.CSSProperties;
 }
-/** A listbox as wide as the field; long options wrap inside it. The ref is the field's button. */
+/** A listbox as wide as the field; long options wrap inside it. The ref is the field's button, which also takes `id`, aria-* and data-* attributes and handlers. */
 export const Select: React.ForwardRefExoticComponent<WithMode<SelectOwn> & React.RefAttributes<HTMLButtonElement>>;
 
+/** The focusable box takes the other attributes (aria-*, id, data-*, handlers); the label wrapper keeps className, style and ref. */
+type NativeBox<Own> = Omit<React.HTMLAttributes<HTMLSpanElement>, keyof Own | 'children' | 'onChange' | 'role' | 'defaultChecked'> & Own;
 export interface CheckboxOwn extends Base<HTMLLabelElement> {
   label?: React.ReactNode;
   checked?: boolean;
   defaultChecked?: boolean;
   onChange?: (checked: boolean) => void;
   disabled?: boolean;
+  /** Marks the box as having an error (aria-invalid, red border). */
+  invalid?: boolean;
+  /** aria-required on the box. */
+  required?: boolean;
+  /** Posts a hidden input with `value` while checked. */
+  name?: string;
+  value?: string;
 }
-export const Checkbox: React.ForwardRefExoticComponent<WithMode<CheckboxOwn>>;
+/** Name it with `label`, or `aria-label` / `aria-labelledby`. Other attributes (aria-*, id, data-*, onFocus...) go on the focusable role="checkbox" element, not the label wrapper. */
+export const Checkbox: React.ForwardRefExoticComponent<WithMode<NativeBox<CheckboxOwn>>>;
 
 export interface RadioOwn extends Base<HTMLDivElement> {
   options?: Option[];
@@ -197,8 +277,11 @@ export interface RadioOwn extends Base<HTMLDivElement> {
   onChange?: (value: string) => void;
   name?: string;
   direction?: 'row' | 'column';
+  invalid?: boolean;
+  required?: boolean;
 }
-export const Radio: React.ForwardRefExoticComponent<WithMode<RadioOwn>>;
+/** Name the group with `aria-label` or `aria-labelledby`; other attributes go on the radiogroup root. With `name` the value is posted in a hidden input. */
+export const Radio: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, RadioOwn>>>;
 
 export interface SwitchOwn extends Base<HTMLLabelElement> {
   label?: React.ReactNode;
@@ -206,8 +289,81 @@ export interface SwitchOwn extends Base<HTMLLabelElement> {
   defaultChecked?: boolean;
   onChange?: (checked: boolean) => void;
   disabled?: boolean;
+  /** Marks the box as having an error (aria-invalid, red border). */
+  invalid?: boolean;
+  /** aria-required on the box. */
+  required?: boolean;
+  /** Posts a hidden input with `value` while checked. */
+  name?: string;
+  value?: string;
 }
-export const Switch: React.ForwardRefExoticComponent<WithMode<SwitchOwn>>;
+/** Name it with `label`, or `aria-label` / `aria-labelledby`. Other attributes (aria-*, id, data-*, onFocus...) go on the focusable role="switch" element, not the label wrapper. */
+export const Switch: React.ForwardRefExoticComponent<WithMode<NativeBox<SwitchOwn>>>;
+
+/* ---- Data ---- */
+
+export interface StatOwn extends Base<HTMLDivElement> {
+  /** The figure. */
+  value: React.ReactNode;
+  /** What it counts; read before the figure. */
+  label: React.ReactNode;
+  /** Icon name from @matita/icons; decoration only. */
+  icon?: string;
+  /** The change, as text ("+12%", "3 since Monday"). */
+  delta?: React.ReactNode;
+  /** Adds an arrow and a spoken word to the change; never colour alone. */
+  trend?: 'up' | 'down' | 'flat';
+  /** Spoken word for the trend. Default 'Up', 'Down' or 'No change'. */
+  trendLabel?: string;
+  hint?: React.ReactNode;
+}
+export const Stat: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, StatOwn>>>;
+
+export interface ListOwn extends Base<HTMLElement> {
+  /** 'ul' (default) or 'ol'. */
+  as?: 'ul' | 'ol';
+  /** Draw a line between the rows. */
+  divided?: boolean;
+  /** Space between rows, a step of the spacing scale or a CSS length. Default 0. */
+  gap?: Space;
+}
+/** Name it with `aria-label` or `aria-labelledby`. */
+export const List: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, ListOwn>>>;
+
+export interface ListItemOwn extends Base<HTMLElement> {
+  /** A control or icon before the content, such as a Checkbox. */
+  leading?: React.ReactNode;
+  /** Small text after the content (a date, a count). */
+  meta?: React.ReactNode;
+  /** Controls at the end of the row, such as IconButtons. Separate tab stops, after the content. */
+  actions?: React.ReactNode;
+  /** The current row (aria-current, tinted, with a bar). */
+  selected?: boolean;
+  /** Struck through and muted. Say the state with a Checkbox as well. */
+  done?: boolean;
+  /** Makes the content a button even without `onClick`; `href` makes it a link. */
+  interactive?: boolean;
+  href?: string;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  /** Show the actions on hover only for a mouse; always on touch and while the row has focus. */
+  revealActions?: boolean;
+  as?: React.ElementType;
+}
+export const ListItem: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, ListItemOwn>>>;
+
+export interface SegmentOption { value: string; label?: React.ReactNode; /** Icon name from @matita/icons. */ icon?: string }
+export interface SegmentedControlOwn extends Omit<Base<HTMLDivElement>, 'children'> {
+  options?: Array<string | SegmentOption>;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  size?: 'sm' | 'md';
+  disabled?: boolean;
+  /** Posts the chosen value in a hidden input. */
+  name?: string;
+}
+/** One choice out of a few (a radiogroup). Name it with `aria-label` or `aria-labelledby`. Arrows move and select. For switching panels use Tabs. */
+export const SegmentedControl: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, SegmentedControlOwn>>>;
 
 /* ---- Navigation ---- */
 
@@ -219,12 +375,32 @@ export interface TabsOwn extends Base<HTMLDivElement> {
   onChange?: (id: string) => void;
   variant?: 'underline' | 'segmented';
   numbered?: boolean;
+  /** Tabs that do not fit go to more lines instead of scrolling sideways. Default false. */
+  wrap?: boolean;
+  /** Ties the tabs to their panels: tab ids become `<id>-tab-<tab id>` and each tab gets aria-controls `<id>-panel-<tab id>`. Give it when you render TabPanel. */
+  id?: string;
 }
-export const Tabs: React.ForwardRefExoticComponent<WithMode<TabsOwn>>;
+/** Name the tablist with `aria-label` or `aria-labelledby`; other attributes go on it too. */
+export const Tabs: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, TabsOwn>>>;
+
+export interface TabPanelOwn extends Base<HTMLDivElement> {
+  /** The `id` of the Tabs this panel belongs to. */
+  tabs: string;
+  /** The id of the tab that shows this panel. */
+  for: string;
+  /** Whether that tab is selected; an inactive panel is hidden. Default false. */
+  active?: boolean;
+}
+/** The content of one tab (role=tabpanel, labelled by its tab). The active one is a tab stop. */
+export const TabPanel: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, TabPanelOwn>>>;
 
 export interface BreadcrumbItem { label: React.ReactNode; href?: string; onClick?: React.MouseEventHandler<HTMLAnchorElement> }
-export interface BreadcrumbOwn extends Base<HTMLElement> { items?: BreadcrumbItem[] }
-export const Breadcrumb: React.ForwardRefExoticComponent<WithMode<BreadcrumbOwn>>;
+export interface BreadcrumbOwn extends Base<HTMLElement> {
+  items?: BreadcrumbItem[];
+  /** Name of the navigation landmark. Default "Breadcrumb". */
+  label?: string;
+}
+export const Breadcrumb: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, BreadcrumbOwn>>>;
 
 export interface PaginationOwn extends Base<HTMLElement> {
   page?: number;
@@ -302,14 +478,35 @@ export interface DialogOwn extends Base<HTMLDivElement> {
   /** Render the panel in place, without the page overlay. */
   inline?: boolean;
   marks?: boolean;
+  /** Accessible name and tooltip of the close button. Default 'Close'. */
+  closeLabel?: string;
 }
 export const Dialog: React.ForwardRefExoticComponent<WithMode<DialogOwn>>;
+
+export interface AlertOwn extends Base<HTMLDivElement> {
+  /** Default 'info'. error (alias: danger) and warning are role="alert"; info and success are role="status". */
+  variant?: 'info' | 'success' | 'warning' | 'error' | 'danger';
+  /** The kind, said to screen readers before the message. Default 'Information', 'Success', 'Warning' or 'Error' after the variant. */
+  variantLabel?: string;
+  title?: React.ReactNode;
+  /** Icon name from @matita/icons; default follows the variant. */
+  icon?: string;
+  /** Adds a dismiss button; the app removes the Alert (and should move focus somewhere sensible). */
+  onDismiss?: () => void;
+  /** Accessible name of the dismiss button. Default 'Dismiss'. */
+  dismissLabel?: string;
+  /** Controls under the text, such as Buttons. */
+  action?: React.ReactNode;
+}
+export const Alert: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, AlertOwn>>>;
 
 export interface ToastOwn extends Base<HTMLDivElement> {
   tone?: 'info' | 'success' | 'warning' | 'danger';
   title?: React.ReactNode;
   action?: React.ReactNode;
   onClose?: () => void;
+  /** Accessible name of the dismiss button. Default 'Dismiss'. */
+  dismissLabel?: string;
 }
 export const Toast: React.ForwardRefExoticComponent<WithMode<ToastOwn>>;
 
@@ -452,6 +649,8 @@ export interface LayoutOwn extends Omit<React.HTMLAttributes<HTMLDivElement>, 'c
   sidebarSide?: 'left' | 'right';
   /** Accessible name of the sidebar. */
   sidebarLabel?: string;
+  /** Id of the content element, the target of a SkipLink. Default 'main'. The content takes focus when a skip link lands on it. */
+  contentId?: string;
   /** Element around the content. Default 'main'; use 'div' for a shell inside a page that already has one. */
   contentAs?: React.ElementType;
   /** Padding of every region. */
@@ -460,3 +659,17 @@ export interface LayoutOwn extends Omit<React.HTMLAttributes<HTMLDivElement>, 'c
   divided?: boolean;
 }
 export const Layout: React.ForwardRefExoticComponent<WithMode<LayoutOwn>>;
+
+/* ---- Accessibility helpers ---- */
+
+export interface SkipLinkOwn extends Base<HTMLAnchorElement> {
+  /** `#` and the id of the content. Default '#main' (what Layout's content has). */
+  href?: string;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
+}
+/** Out of sight until it takes focus, then shown top-left. Put it first in the page; the target takes focus when it is used. */
+export const SkipLink: React.ForwardRefExoticComponent<WithMode<Native<HTMLAnchorElement, SkipLinkOwn>>>;
+
+export interface VisuallyHiddenOwn extends Base<HTMLElement> { as?: React.ElementType }
+/** Text read by screen readers that takes no room and is not seen. */
+export const VisuallyHidden: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, VisuallyHiddenOwn>>>;
