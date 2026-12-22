@@ -137,6 +137,16 @@ test('Menu: opens to the first item, arrows move, Escape closes and returns focu
   assert.equal(document.activeElement, trig);
 });
 
+test('Menu: the hovered item asks for the hand-hatched fill, a disabled one does not', async () => {
+  const { box } = await mount(h(ui.Menu, { items: [{ label: 'One' }, { label: 'Two', disabled: true }] }));
+  const [one, two] = box.querySelectorAll('[role=menuitem]');
+  const move = (type, el) => act(async () => { el.dispatchEvent(new window.MouseEvent(type, { bubbles: true })); });
+  assert.equal(one.getAttribute('data-pencil'), null);
+  await move('mouseover', one); assert.equal(one.getAttribute('data-pencil'), 'tint');
+  await move('mouseout', one); assert.equal(one.getAttribute('data-pencil'), null);
+  await move('mouseover', two); assert.equal(two.getAttribute('data-pencil'), null);
+});
+
 test('Tooltip: shows on focus and describes its trigger', async () => {
   const { box } = await mount(h(ui.Tooltip, { content: 'Saves the file' }, h('button', { id: 'b' }, 'Save')));
   const b = $(box, '#b');
