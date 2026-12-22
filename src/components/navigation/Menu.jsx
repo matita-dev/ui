@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIsoLayoutEffect } from '../../useIsoLayoutEffect.js';
 import { Icon } from '../core/Icon.jsx';
 export const Menu=React.forwardRef(function Menu({items=[],onSelect,trigger,align='left',open:openProp,className,style},fwd){
   const [open,setOpen]=React.useState(false);const [hov,setHov]=React.useState(null);const ref=React.useRef(null);
@@ -6,7 +7,7 @@ export const Menu=React.forwardRef(function Menu({items=[],onSelect,trigger,alig
   const isOpen=trigger?(openProp??open):true;
   /* a popup that would leave the screen opens towards the other side (and upwards at the bottom edge) */
   const [fit,setFit]=React.useState({});
-  React.useLayoutEffect(()=>{if(!trigger||!isOpen){setFit({});return;}const m=ref.current&&ref.current.querySelector('[role="menu"]');if(!m)return;const r=m.getBoundingClientRect(),t=ref.current.getBoundingClientRect(),W=document.documentElement.clientWidth,H=window.innerHeight;if(!r.width)return;
+  useIsoLayoutEffect(()=>{if(!trigger||!isOpen){setFit({});return;}const m=ref.current&&ref.current.querySelector('[role="menu"]');if(!m)return;const r=m.getBoundingClientRect(),t=ref.current.getBoundingClientRect(),W=document.documentElement.clientWidth,H=window.innerHeight;if(!r.width)return;
     setFit({side:align==='left'&&r.right>W-8&&t.right-r.width>=8?'right':align==='right'&&r.left<8&&t.left+r.width<=W-8?'left':undefined,up:r.bottom>H-8&&t.top-r.height-6>=8});},[isOpen,trigger,align]);
   const items_=()=>[...ref.current.querySelectorAll('[role="menuitem"]:not([disabled])')];
   const wasOpen=React.useRef(false);

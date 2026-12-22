@@ -2,6 +2,10 @@
 
 Changes to `@matita/ui`. While the package is on 0.x, a minor version adds components or changes an API and a patch fixes things.
 
+## Unreleased
+
+- **Fixed:** `Menu`, `Select`, `Pagination` and `Stepper` no longer log a `useLayoutEffect` warning when rendered on the server with React 18. The markup and the browser behaviour are unchanged.
+
 ## 0.2.0 — 2026-12-21
 
 15 new components (50 in total): layout, form, data and message building blocks, plus better names, contrast and keyboard support for the ones from 0.1.0. Read "Check before upgrading" first: a few defaults changed.
