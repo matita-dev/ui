@@ -1,13 +1,6 @@
 import * as React from 'react';
-import type { MatitaConfig, ResolvedMatitaConfig } from '@matita/icons/config';
-
-/** Returns the config unchanged; it exists so an editor types the object you write. Same function as in `@matita/icons/config`. */
-export function defineMatita<const C extends MatitaConfig>(config: C): C;
-export type { MatitaConfig, ResolvedMatitaConfig } from '@matita/icons/config';
 
 export type Mode = 'ink' | 'pencil' | 'blueprint';
-/** What you can ask a provider for: a mode, or 'system' to follow the OS colour scheme (light draws ink, dark draws blueprint; see `look.systemModes`). */
-export type ModeSetting = Mode | 'system';
 export type Grid = 'none' | 'lines' | 'dots';
 export type Hand = 'sketchy' | 'clean';
 export type Tone = 'ink' | 'blue' | 'red';
@@ -19,15 +12,12 @@ export const HANDS: readonly Hand[];
 /* ---- Provider, scope, hooks ---- */
 
 export interface MatitaProviderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
-  /** A Matita config object (`defineMatita` from `@matita/icons/config`). Priority, lowest first: built-in defaults, `config`, the props below,
-      a nested provider's own config and props, `set()`, then props on a component. With `config` the default mode is 'system'. */
-  config?: MatitaConfig;
-  /** Starting mode, or 'system' to follow prefers-color-scheme. Default 'ink' (or 'system' when `config` is given). The server renders 'system' as the light mode. */
-  mode?: ModeSetting;
+  /** Starting mode. Default 'ink'. */
+  mode?: Mode;
   /** Construction grid behind the page. Default 'none'. */
   grid?: Grid;
   /** 'sketchy' draws the lines by hand in any mode; left out it follows the mode (sketchy in pencil, clean otherwise). */
-  hand?: Hand | 'auto';
+  hand?: Hand;
   /** How loose the hand is, 0 to 1. Default 1. */
   roughness?: number;
   /** How heavy the lines are, 0.5 to 3. Default 1. */
@@ -42,22 +32,13 @@ export interface MatitaProviderProps extends Omit<React.HTMLAttributes<HTMLDivEl
 export function MatitaProvider(props: MatitaProviderProps): React.JSX.Element;
 
 export interface MatitaSettings {
-  /** The mode being drawn now. When the setting is 'system' this is the light or dark mode the OS picks. */
   mode: Mode;
-  /** What was asked for: a mode or 'system'. Equals `mode` unless it is 'system'. */
-  modeSetting: ModeSetting;
-  /** Whether the OS prefers a dark colour scheme (false on the server and until mounted). Only read while the setting is 'system'. */
-  prefersDark: boolean;
   grid: Grid;
   hand: Hand;
   roughness: number;
   lineWeight: number;
-  /** The whole config, every field filled in, after all layers are merged. Its look.mode is the setting ('system' or a mode). */
-  config: ResolvedMatitaConfig;
-  /** The look in effect: the config's `look` with `mode` and `hand` as drawn now. */
-  resolved: Omit<ResolvedMatitaConfig['look'], 'mode' | 'hand'> & { mode: Mode; hand: Hand };
-  /** Change any of the settings later ('system' is allowed for mode). */
-  set(patch: Partial<{ mode: ModeSetting; grid: Grid; hand: Hand; roughness: number; lineWeight: number }>): void;
+  /** Change any of the settings later. */
+  set(patch: Partial<Pick<MatitaSettings, 'mode' | 'grid' | 'hand' | 'roughness' | 'lineWeight'>>): void;
   /** Re-draft the pencil linework. */
   redraw(): void;
 }
@@ -166,20 +147,9 @@ export const Card: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, 
 export interface IconOwn extends Omit<React.SVGAttributes<SVGSVGElement>, 'name' | 'color'> {
   /** Icon name from @matita/icons. */
   name: string;
-  /** Default: `icons.size` of the provider config (16). */
   size?: number;
-  /** Default: `icons.color` of the provider config ('currentColor'). */
   color?: string;
-  /** Default: `icons.seed` of the provider config (0). */
   seed?: number;
-  /** Stroke width of the icon, used as given. Left out: `icons.strokeWidth` (1.6) times `look.lineWeight` (1) from the provider. */
-  strokeWidth?: number;
-  /** Same as `strokeWidth`. */
-  weight?: number;
-  /** `false` keeps the pencil grain off even in pencil mode. true or 'auto' (default, from `icons.pencil`) follow the mode. */
-  pencil?: boolean | 'auto';
-  /** `true` draws the icon flipped left to right. 'auto' (default, from `icons.mirror`) does not flip yet. */
-  mirror?: boolean | 'auto';
 }
 export const Icon: React.ForwardRefExoticComponent<WithMode<IconOwn> & React.RefAttributes<SVGSVGElement>>;
 
