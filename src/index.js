@@ -4,6 +4,7 @@ import * as C from './components.js';
 export { MatitaProvider, Scope, useMatita, withScope, MODES, GRIDS, HANDS } from './provider.jsx';
 export { DrawingMode, drawingModeContext, drawAnim } from './drawing.jsx';
 export { Tweaks } from './tweaks.jsx';
+export { defineMatita } from '@matita/icons/config';
 
 /* The design system's components, unchanged. Each also accepts `mode` (ink, pencil or blueprint) to render in its own mode. */
 export const Button = withScope(C.Button);

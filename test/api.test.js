@@ -11,7 +11,7 @@ const ui = await import('../dist/index.js');
 const PUBLIC = ['Alert', 'Badge', 'Breadcrumb', 'Button', 'Callout', 'Card', 'Checkbox', 'CornerMarks', 'Dialog', 'Dimension', 'EmptyState', 'Divider', 'DraftProgress', 'DrawingMode', 'Frame',
   'GRIDS', 'GridRails', 'HANDS', 'Hatch', 'Icon', 'IconButton', 'Input', 'LevelMarker', 'List', 'ListItem', 'MODES', 'MatitaProvider', 'Menu', 'NorthArrow', 'PageHeader', 'Pagination', 'PencilMode', 'Radio',
   'ScaleBar', 'Scope', 'Sheet', 'Select', 'SectionLabel', 'SegmentedControl', 'SkipLink', 'Stat', 'VisuallyHidden', 'Stepper', 'Switch', 'Table', 'TabPanel', 'Tabs', 'Tag', 'Textarea', 'TitleBlock', 'Toast', 'Tooltip', 'Tweaks', 'ViewTitle',
-  'drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'Column', 'Layout', 'Row', 'Stack'];
+  'defineMatita', 'drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'Column', 'Layout', 'Row', 'Stack'];
 
 test('the package exports exactly the public list', () => {
   assert.deepEqual(Object.keys(ui).sort(), [...PUBLIC].sort());

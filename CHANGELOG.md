@@ -2,6 +2,11 @@
 
 Changes to `@matita/ui`. While the package is on 0.x, a minor version adds components or changes an API and a patch fixes things.
 
+## Unreleased
+
+- **`MatitaProvider` takes a `config` prop and `mode: 'system'`.** `config` is a Matita config object (`defineMatita` from `@matita/icons/config`). Priority, lowest first: built-in defaults, `config`, the provider props, a nested provider's own `config` and props, `set()`, props on a component. `mode: 'system'` follows `prefers-color-scheme` (light draws ink, dark draws blueprint, changeable with `look.systemModes`) and updates when the OS setting changes. With `config` the default mode is `'system'`; without `config` and without `mode` it is still `'ink'`, so existing apps do not change. The server renders `'system'` as the light mode and corrects itself on mount (no `window` access on the server). `useMatita()` adds `modeSetting`, `prefersDark`, `config` (the merged, complete config) and `resolved` (the look being drawn); `set()` accepts `mode: 'system'`. Saving the user's choice is left to the app. Needs `@matita/icons` with the `/config` entry.
+- **`Icon` follows the provider config and the line weight.** Size, colour and seed default to `icons.size`, `icons.color` and `icons.seed`; the stroke is `icons.strokeWidth` (1.6) times `look.lineWeight` (1), so a heavier `lineWeight` now thickens icons too. New props `strokeWidth` and `weight` (used as given, not scaled), `pencil` (`false` turns the grain off) and `mirror` (`true` flips left to right; `'auto'` does not flip yet). Props on the icon win over the config. With no config and the default line weight the markup is unchanged (tested). Note: an app that already set `lineWeight` above or below 1 on its provider will see icons change weight. `icons.rough`, `icons.aliases` and `icons.replace` are not read yet.
+
 ## 0.2.0 — 2026-12-21
 
 15 new components (50 in total): layout, form, data and message building blocks, plus better names, contrast and keyboard support for the ones from 0.1.0. Read "Check before upgrading" first: a few defaults changed.
