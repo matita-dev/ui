@@ -90,3 +90,10 @@ test('field outline token is at least 3:1 against the field and the page in ever
   }
   for (const n of ['Input', 'Textarea', 'Select', 'Checkbox', 'Radio', 'Switch', 'SegmentedControl']) assert.match(readFileSync('src/components/forms/' + n + '.jsx', 'utf8'), /var\(--line-field\)/, n);
 });
+
+/* The row's direction is an inline style, so only !important lets the narrow layout win; without it the row never stacks. */
+test('Row collapse: the narrow layout overrides the inline direction, reversed or not', () => {
+  assert.match(css, /\.m-row-collapse > \.m-row-items \{[^}]*flex-direction: column !important/);
+  assert.match(css, /\.m-row-collapse > \.m-row-items\.m-row-reverse \{[^}]*flex-direction: column-reverse !important/);
+  assert.match(readFileSync('src/components/layout/Row.jsx', 'utf8'), /reverse&&'m-row-reverse'/);
+});

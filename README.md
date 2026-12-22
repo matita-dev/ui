@@ -52,7 +52,7 @@ const { mode, set } = useMatita();
 - **Layout:** Layout, Stack, Row, Column
 - **Drafting:** Frame, GridRails, CornerMarks, Hatch, SectionLabel, Dimension, Callout, Sheet, TitleBlock, ViewTitle, ScaleBar, NorthArrow, LevelMarker, DraftProgress
 
-Every component takes `className`, `style` and `mode`, and forwards its `ref` to the root element.
+Every component takes `className`, `style` and `mode`, and forwards its `ref` to the root element (`Input`, `Textarea` and `Select` give it to the field itself).
 
 ## Layout
 
@@ -124,7 +124,7 @@ Components shrink to fit their container and never overflow it. A `Row` wraps (o
 ## Notes
 
 - `Select` is a custom listbox: `onChange` receives the value, not an event.
-- Icons come from `@matita/icons` (peer dependency, 0.3 or newer).
+- Icons come from `@matita/icons` (peer dependency, 0.4 or newer).
 
 ## Licence
 
