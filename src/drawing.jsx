@@ -1,6 +1,7 @@
 /* Ported unchanged from the Drafting Grid Design System (components/drafting/DrawingMode.jsx), except: ink also sets data-mode="ink"
    (so a nested scope can reset a pencil or blueprint parent) and extra props go to the root element. */
 import React from 'react';
+import { useIsoLayoutEffect } from './useIsoLayoutEffect.js';
 const OUT=420;
 const reduced=()=>typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Shared by linework primitives: axis "h" | "v" (CSS lines, scale) or "s" (SVG strokes with pathLength=1). delay in ms. */
@@ -158,7 +159,6 @@ function pencilEngine(root,rough=1,weight=1){
   return()=>{alive=false;mo.disconnect();ro.disconnect();hosts.forEach((h,el)=>{h.svg&&h.svg.remove();if(h.pos)h.pos.style.position='';el.removeAttribute('data-pencil-on');});hosts.clear();};
 }
 
-const useIsoLayoutEffect=typeof window!=='undefined'?React.useLayoutEffect:React.useEffect;
 export const drawingModeContext=React.createContext('ink');
 export function DrawingMode({mode='ink',lettering='hand',animate=true,handDrawn=true,sketch=false,roughness=1,lineWeight=1,drawKey,drawOnMount=false,children,style,...rest}){
   const ref=React.useRef(null);

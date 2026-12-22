@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIsoLayoutEffect } from '../../useIsoLayoutEffect.js';
 import { Icon } from '../core/Icon.jsx';
 const norm=o=>typeof o==='string'?{value:o,label:o}:o;
 /* A listbox, not the browser's <select>: the open list is at least as wide as the field and grows to fit its longest option,
@@ -35,7 +36,7 @@ export const Select=React.forwardRef(function Select({label,options=[],value,def
   };
   React.useEffect(()=>{if(!open)return;const h=e=>{if(root.current&&!root.current.contains(e.target))setOpen(false)};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[open]);
   /* at the bottom edge the list opens upwards, if there is more room there */
-  React.useLayoutEffect(()=>{if(!open){setUp(false);setEnd(false);return;}const p=list.current&&list.current.parentNode,t=btn.current;if(!p||!t)return;const r=p.getBoundingClientRect(),b=t.getBoundingClientRect();if(!r.height)return;
+  useIsoLayoutEffect(()=>{if(!open){setUp(false);setEnd(false);return;}const p=list.current&&list.current.parentNode,t=btn.current;if(!p||!t)return;const r=p.getBoundingClientRect(),b=t.getBoundingClientRect();if(!r.height)return;
     setUp(r.bottom>window.innerHeight-8&&b.top-r.height-6>=8);
     /* too wide to open rightwards from the field's left edge: align to its right edge instead, when that fits better */
     setEnd(r.right>window.innerWidth-8&&b.right-r.width>=8);},[open]);

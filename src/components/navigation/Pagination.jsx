@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIsoLayoutEffect } from '../../useIsoLayoutEffect.js';
 import { Icon } from '../core/Icon.jsx';
 export const Pagination=React.forwardRef(function Pagination({page,defaultPage=1,count=1,onChange,className,style},ref){
   const [inner,setInner]=React.useState(defaultPage);const cur=page??inner;
@@ -6,7 +7,7 @@ export const Pagination=React.forwardRef(function Pagination({page,defaultPage=1
   /* How many page buttons fit: measured from the width the nav has. Unmeasured (server render, no layout) or wide, it shows up to 7. */
   const nav=React.useRef(null);const [slots,setSlots]=React.useState(7);const [compact,setCompact]=React.useState(false);
   const setNav=React.useCallback(n=>{nav.current=n;if(typeof ref==='function')ref(n);else if(ref)ref.current=n;},[ref]);
-  React.useLayoutEffect(()=>{const n=nav.current;if(!n)return;
+  useIsoLayoutEffect(()=>{const n=nav.current;if(!n)return;
     /* under 440px the squares shrink to 28px (WCAG 2.2's minimum is 24), so the same seven slots fit a phone */
     const fit=()=>{const w=n.clientWidth;if(!w)return;const small=w<440,coarse=window.matchMedia&&window.matchMedia('(pointer: coarse)').matches,hit=small?28:coarse?44:32,g=small?2:4;setCompact(small);setSlots(Math.max(1,Math.min(7,Math.floor((w+g)/(hit+g))-2)));};
     fit();if(typeof ResizeObserver==='undefined')return;const ro=new ResizeObserver(fit);ro.observe(n);return()=>ro.disconnect();},[]);
