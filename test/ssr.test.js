@@ -27,7 +27,7 @@ const CASES = {
   Textarea: h(ui.Textarea, { label: 'l', autoSize: true }), TitleBlock: h(ui.TitleBlock), Toast: h(ui.Toast, { title: 't', onClose() {} }, 'a'), Tooltip: h(ui.Tooltip, { content: 'c' }, h('button', null, 'x')),
   Tweaks: h(ui.Tweaks), ViewTitle: h(ui.ViewTitle), VisuallyHidden: h(ui.VisuallyHidden, null, 'a'),
 };
-const NOT_COMPONENTS = ['drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'MODES', 'GRIDS', 'HANDS'];
+const NOT_COMPONENTS = ['defineMatita', 'drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'MODES', 'GRIDS', 'HANDS'];
 
 test('server render: every exported component has a case here', () => {
   assert.deepEqual(Object.keys(CASES).sort(), Object.keys(ui).filter(n => !NOT_COMPONENTS.includes(n)).sort());
