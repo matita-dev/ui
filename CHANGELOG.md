@@ -5,6 +5,7 @@ Changes to `@matita/ui`. While the package is on 0.x, a minor version adds compo
 ## Unreleased
 
 - **Fixed:** `Menu`, `Select`, `Pagination` and `Stepper` no longer log a `useLayoutEffect` warning when rendered on the server with React 18. The markup and the browser behaviour are unchanged.
+- **Fixed:** the hover background of `Menu` items was a flat grey box in Hand: Sketchy and in pencil mode. It is now drawn as hand-hatched shading, like `Button` and `IconButton` in the `ghost` variant.
 
 ## 0.2.0 — 2026-12-21
 
