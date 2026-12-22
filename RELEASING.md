@@ -40,7 +40,14 @@ Run in `ui/` on a branch from an up-to-date `main`:
 - **CHANGELOG still "unreleased".** Date it in the release PR.
 - **Lock file.** `npm version` updates both `package.json` and `package-lock.json`; commit both.
 - **Trusted publishing.** The workflow publishes without a token. If it fails with an auth error, check the Trusted
-  Publisher settings of `@matita/ui` on npmjs.com (organization `matita-dev`, repository `ui`, workflow `release.yml`).
+  Publisher settings of `@matita/ui` on npmjs.com (organization `matita-dev`, repository `ui`, workflow `release.yml`,
+  no environment, **Allow npm publish** ticked).
+- **`403 OIDC permission denied for this action`.** The trusted publisher may only stage a version, not publish it
+  (this stopped 0.2.0 at first). `npx -y npm@latest trust list @matita/ui` must show `permissions: publish, stage publish`.
+  If `publish` is missing, replace the entry (manual, owner only, asks for 2FA), with the id that `trust list` shows:
+  1. `npx -y npm@latest trust revoke @matita/ui --id=<id>`
+  2. `npx -y npm@latest trust github @matita/ui --file release.yml --repo matita-dev/ui --allow-publish --allow-stage-publish`
+  3. Rerun the failed job: `gh run rerun <run id> --repo matita-dev/ui --failed`. Keep the tag, it is still right.
 
 ## 0.1.0 was published by hand
 
