@@ -42,6 +42,19 @@ const { mode, set } = useMatita();
 <Card mode="pencil">Always pencil</Card>
 ```
 
+## Icon defaults and line weight
+
+`Icon` reads its defaults from the provider config: `icons.size` (16), `icons.color` (`currentColor`), `icons.seed` (0), `icons.strokeWidth` (1.6), `icons.pencil` and `icons.mirror`. A prop on the icon always wins. The stroke follows the line weight: **stroke = `icons.strokeWidth` x `look.lineWeight`**, so `lineWeight: 1.5` draws 2.4 with the default 1.6. A `strokeWidth` (or `weight`) prop is used as given and is not scaled. With no config and `lineWeight` 1 the icon is drawn exactly as before.
+
+```jsx
+<MatitaProvider config={{ look: { lineWeight: 1.25 }, icons: { size: 20, strokeWidth: 1.5 } }}>
+  <Icon name="search" />                {/* 20px, stroke 1.875 */}
+  <Icon name="search" strokeWidth={2} />{/* stroke 2, as given */}
+</MatitaProvider>
+```
+
+`pencil={false}` keeps the graphite grain off in pencil mode; `mirror` draws the icon flipped (`'auto'`, the default, does not flip yet). `icons.rough`, `icons.aliases` and `icons.replace` are not read by `Icon` yet.
+
 ## Components
 
 - **Core:** Button, IconButton, Badge, Tag, Card, Icon, Divider, PageHeader
