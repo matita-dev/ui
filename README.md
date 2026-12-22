@@ -1,6 +1,6 @@
 # Matita UI
 
-Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 39 components, three modes (ink, pencil, blueprint), responsive from 320px up.
+Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 50 components, three modes (ink, pencil, blueprint), responsive from 320px up.
 
 Part of [Matita](https://matita.dev), next to [`@matita/icons`](https://github.com/matita-dev/icons).
 
@@ -44,10 +44,11 @@ const { mode, set } = useMatita();
 
 ## Components
 
-- **Core:** Button, IconButton, Badge, Tag, Card, Icon, Divider
-- **Forms:** Input, Select, Checkbox, Radio, Switch
-- **Navigation:** Tabs, Breadcrumb, Pagination, Menu, Stepper
-- **Data and feedback:** Table, Dialog, Toast, Tooltip
+- **Core:** Button, IconButton, Badge, Tag, Card, Icon, Divider, PageHeader
+- **Forms:** Input, Textarea, Select, Checkbox, Radio, Switch, SegmentedControl
+- **Navigation:** Tabs, TabPanel, Breadcrumb, Pagination, Menu, Stepper
+- **Data and feedback:** Table, Stat, List, ListItem, EmptyState, Alert, Dialog, Toast, Tooltip
+- **Accessibility:** SkipLink, VisuallyHidden
 - **Layout:** Layout, Stack, Row, Column
 - **Drafting:** Frame, GridRails, CornerMarks, Hatch, SectionLabel, Dimension, Callout, Sheet, TitleBlock, ViewTitle, ScaleBar, NorthArrow, LevelMarker, DraftProgress
 
@@ -71,9 +72,54 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 
 `gap` takes a step of the spacing scale (0 to 11) or a CSS length. `divided` draws a line between children, by hand in pencil mode. `Stack` also takes `orientation="horizontal"`, `reverse` and `wrap`.
 
+## Forms
+
+`Button` and `IconButton` are `type="button"`, so give the one that sends a form `type="submit"`. `Input`, `Textarea` and `Select` take `label`, `hint` and `error`: the label alone is the field's name and their outline uses `--line-field` (3:1 in every mode, as for `Checkbox`, `Radio`, `Switch` and `SegmentedControl`), the rest (with an `Input` `suffix`) is its description; `required` on a `Select` marks it, but checking the value is up to you.
+
+```jsx
+<form onSubmit={save}>
+  <Input label="Title" required />
+  <Select label="Scale" options={scales} value={scale} onChange={setScale} required error={scaleError} />
+  <Button type="submit">Save</Button>
+  <Button variant="ghost" onClick={cancel}>Cancel</Button>
+</form>
+```
+
+## Messages and focus
+
+Dismissing an `Alert` removes the button that had focus, so move focus somewhere that still exists:
+
+```jsx
+function SaveError() {
+  const [error, setError] = useState(null);
+  const retry = useRef(null);
+  const dismiss = () => { setError(null); retry.current.focus(); };
+  return (<>
+    {error && <Alert variant="error" title="Could not save" onDismiss={dismiss}>{error}</Alert>}
+    <Button ref={retry} onClick={() => setError('Check the connection and try again.')}>Save</Button>
+  </>);
+}
+```
+
+## Other languages
+
+These words the components say by themselves have English defaults you can replace:
+
+| Component | Prop | Default |
+|---|---|---|
+| `Alert` | `variantLabel`, `dismissLabel` | the variant ("Error"), "Dismiss" |
+| `Dialog` | `closeLabel` | "Close" |
+| `Toast` | `dismissLabel` | "Dismiss" |
+| `Tag` | `removeLabel` | "Remove" |
+| `Stat` | `trendLabel` | "Up", "Down", "No change" |
+| `Select` | `placeholder` | "Select…" |
+| `Breadcrumb` | `label` | "Breadcrumb" |
+
+`Pagination`, `TitleBlock`, `NorthArrow`, `ScaleBar` and `Tweaks` still have some fixed English of their own.
+
 ## Responsive
 
-Components shrink to fit their container and never overflow it. A `Row` wraps (or, with `collapse`, becomes a stack) and a `Layout` moves its sidebar above the content by their own width, not the screen's. Tables scroll sideways inside their own wrapper, tabs scroll with a fade at the cut edge, pagination drops page numbers to keep one row, a stepper turns vertical when it runs out of room, and menus and select lists open toward the side that has space. On touch screens, hit areas grow to 44px.
+Components shrink to fit their container and never overflow it. A `Row` wraps (or, with `collapse`, becomes a stack) and a `Layout` moves its sidebar above the content by their own width, not the screen's. Tables scroll sideways inside their own wrapper, tabs scroll with a fade at the cut edge (or go to more lines with `wrap`), pagination drops page numbers to keep one row, a stepper turns vertical when it runs out of room, and menus and select lists open toward the side that has space. On touch screens, hit areas grow to 44px.
 
 ## Notes
 

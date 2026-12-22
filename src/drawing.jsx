@@ -86,7 +86,9 @@ function pencilEngine(root,rough=1,weight=1){
   const attach=el=>{const h={seed:(Math.random()*4294967296)>>>0,dl:Math.round(Math.random()*260),fx:Math.random(),fy:Math.random()};hosts.set(el,h);ro.observe(el);draw(el,h);};
   const drop=el=>{const h=hosts.get(el);if(!h)return;ro.unobserve(el);h.svg&&h.svg.remove();if(h.pos)h.pos.style.position='';el.removeAttribute('data-pencil-on');hosts.delete(el);};
   const scan=()=>{root.querySelectorAll('[data-pencil]').forEach(el=>{const h=hosts.get(el);if(!h){if(mine(el))attach(el);}else if(h.svg&&!h.svg.isConnected){h.sig='';draw(el,h);}});
-    hosts.forEach((h,el)=>{if(!el.isConnected){ro.unobserve(el);hosts.delete(el);}});};
+    hosts.forEach((h,el)=>{if(!el.isConnected){ro.unobserve(el);hosts.delete(el);}
+      /* sorting or removing rows moves Table cells without resizing them, so how far their strokes may reach has to be read again */
+      else if(el.closest('.m-table-scroll>table')&&room(el).join()!==h.pad)draw(el,h);});};
   const ours=n=>n.nodeType===1&&n.hasAttribute('data-pencil-overlay');
   const mo=new MutationObserver(ms=>{let again=false;for(const m of ms){const t=m.target;if(t.nodeType!==1||t.closest('[data-pencil-overlay]'))continue;
       if(m.type==='childList'){if(![...m.addedNodes,...m.removedNodes].every(ours))again=true;continue;}
@@ -103,7 +105,8 @@ function pencilEngine(root,rough=1,weight=1){
     const W=el.offsetWidth||0,H=el.offsetHeight||0,cs=getComputedStyle(el),bw=[cs.borderTopWidth,cs.borderRightWidth,cs.borderBottomWidth,cs.borderLeftWidth].map(v=>parseFloat(v)||0);
     const tone=b=>has('blue')?'var(--blue-500)':has('red')?'var(--red-500)':b,bg=el.style.background||el.style.backgroundColor||'',tc=fill==='tint'?tone(cs.color):'';
     const rad=cs.borderTopLeftRadius||'0',round=W>0&&(rad.endsWith('%')?parseFloat(rad)>=50:parseFloat(rad)>=Math.min(W,H)/2-.5);
-    const sig=[W,H,tk.join(' '),bg,tc,bw.join(),hk,round,sh,arw?cs.color:''].join('|');
+    const pad=room(el);h.pad=pad.join();
+    const sig=[W,H,tk.join(' '),bg,tc,bw.join(),hk,round,sh,arw?cs.color:'',pad.join()].join('|');
     if(h.sig===sig&&h.svg&&h.svg.isConnected)return;
     h.sig=sig;
     const r=prng(h.seed),P=[];
@@ -117,7 +120,7 @@ function pencilEngine(root,rough=1,weight=1){
         const pth=hv&&!li.dash?wander(r,len,ROUGH):null;if(pth){opt.path=pth;opt.flip=0;}
         P.push({d:li.dash?dashes(r,x0,y0,x1,y1,w*.95,4.6,3.4):stroke(r,x0,y0,x1,y1,w,opt),c:li.c,o:cn?1:hv?.9:.88});
         if(hv&&!li.dash)P.push({d:v?stroke(r,x0+.5,y0,x1+.5,y1,w*.5,{vary:.35,path:pth,flip:0}):stroke(r,x0,y0+.5,x1,y1+.5,w*.5,{vary:.35,path:pth,flip:0}),c:li.c,o:.35});}
-      if(box||rules.length){const lt=box==='box-light'||has('rule-light'),c=tone(box==='box-blue'?'var(--blue-500)':box==='box-red'?'var(--red-500)':lt?'var(--ink-2)':'var(--ink-1)'),o=lt?.55:.88;
+      if(box||rules.length){const lt=box==='box-light'||has('rule-light'),c=tone(box==='box-blue'?'var(--blue-500)':box==='box-red'?'var(--red-500)':lt?'var(--ink-2)':'var(--ink-1)'),o=lt?(has('field')?.63:.55):.88;
         const dash=has('dashed'),dot=has('dotted'),ob=Math.max(2,Math.min(7,Math.min(W,H)*.16));
         const ov=()=>box?(r()<.12?-r()*.7:ob*(.2+r()*.8)):.3+r()*1.3;
         (box?['t','r','b','l']:rules).forEach(sd=>{const b=bw['trbl'.indexOf(sd)]||1,w=Math.max(lt?1.1:1.35,b*1.15),hz=sd==='t'||sd==='b',k=sd==='t'||sd==='l'?b/2:(hz?H:W)-b/2;
@@ -130,18 +133,24 @@ function pencilEngine(root,rough=1,weight=1){
         P.push({d:'M'+q(T[0])+' '+q(T[1])+'L'+q(A[0]+ux*1.1)+' '+q(A[1]+uy*1.1)+'L'+q(bx+ux*2)+' '+q(by+uy*2)+'L'+q(B[0]+ux*1.1)+' '+q(B[1]+uy*1.1)+'Z',c,o:.5});
         P.push({d:stroke(r,A[0]-ux*.4,A[1]-uy*.4,tx,ty,1.15,so),c,o:.9},{d:stroke(r,B[0]-ux*.4,B[1]-uy*.4,tx,ty,1.15,so),c,o:.9});}
       if(sh){const so={flip:0,land:1.5,lift:3,vary:.3};for(const k of [-.55,.55]){P.push({d:stroke(r,W+1.5+k,3,W+1.5+k,H+3,2.1,so),c:sh,o:.5},{d:stroke(r,3,H+1.5+k,W+3,H+1.5+k,2.1,so),c:sh,o:.5});}}
-      if(rg){const lt=has('ring-light'),b=bw[0]||1;P.push({d:ring(r,W/2,H/2,W/2-b/2,H/2-b/2,lt?1.1:1.3),c:tone(lt?'var(--ink-2)':'var(--ink-1)'),o:lt?.55:.88});}
+      if(rg){const lt=has('ring-light'),b=bw[0]||1;P.push({d:ring(r,W/2,H/2,W/2-b/2,H/2-b/2,lt?1.1:1.3),c:tone(lt?'var(--ink-2)':'var(--ink-1)'),o:lt?(has('field')?.63:.55):.88});}
     }
-    paint(el,h,P,W,H,bw,!!(fill||hk));
+    paint(el,h,P,W,H,bw,!!(fill||hk),pad);
   }
-  function paint(el,h,P,W,H,bw,low){
+  /* How far [left, top, right, bottom] the overlay may reach past its element. Inside a scrolling Table the strokes count as content, so they stop at the
+     table's edge (no stray scrollbars). A side that already sticks out of the table, as an open menu does, keeps its full reach. Half a px is kept
+     spare because offsetWidth/Height are rounded, and a fraction of a px past the edge already brings a scrollbar. */
+  function room(el){const t=el.closest('.m-table-scroll>table');if(!t||t===el)return[PAD,PAD,PAD,PAD];
+    const a=el.getBoundingClientRect(),b=t.getBoundingClientRect();
+    return[a.left-b.left,a.top-b.top,b.right-a.right,b.bottom-a.bottom].map(v=>v<-.5?PAD:Math.max(0,Math.min(PAD,Math.floor(v-.5))));}
+  function paint(el,h,P,W,H,bw,low,[pl,pt,pr,pb]){
     let s=h.svg;if(!s){s=h.svg=document.createElementNS(NS,'svg');s.setAttribute('data-pencil-overlay','');s.setAttribute('aria-hidden','true');}
     const host=VOIDS.test(el.tagName)?el.parentElement:el;if(!host)return;
     if(!h.pos&&getComputedStyle(host).position==='static'){host.style.position='relative';h.pos=host;}
-    const x=(host===el?-bw[3]:el.offsetLeft)-PAD,y=(host===el?-bw[0]:el.offsetTop)-PAD,w=W+PAD*2,hh=H+PAD*2,mx=-Math.round(h.fx*Math.max(0,TILE-w)),my=-Math.round(h.fy*Math.max(0,TILE-hh));
+    const x=(host===el?-bw[3]:el.offsetLeft)-pl,y=(host===el?-bw[0]:el.offsetTop)-pt,w=W+pl+pr,hh=H+pt+pb,cut=Math.min(pl,pt,pr,pb)<PAD,mx=-Math.round(h.fx*Math.max(0,TILE-w)),my=-Math.round(h.fy*Math.max(0,TILE-hh));
     s.setAttribute('width',w);s.setAttribute('height',hh);s.setAttribute('viewBox','0 0 '+w+' '+hh);
-    s.setAttribute('data-pencil-overlay',low?'fill':'');s.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+hh+'px;overflow:visible;pointer-events:none;z-index:'+(low?'-1':'auto')+';-webkit-mask-position:'+mx+'px '+my+'px;mask-position:'+mx+'px '+my+'px;animation-delay:calc(var(--dg-k,0) * '+h.dl+'ms)';
-    s.innerHTML=P.length?'<g transform="translate('+PAD+' '+PAD+')">'+P.filter(p=>p.d).map(p=>'<path d="'+p.d+'" fill-opacity="'+q(Math.min(1,p.o))+'" style="fill:'+p.c+'"></path>').join('')+'</g>':'';
+    s.setAttribute('data-pencil-overlay',low?'fill':'');s.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+hh+'px;overflow:'+(cut?'hidden':'visible')+';pointer-events:none;z-index:'+(low?'-1':'auto')+';-webkit-mask-position:'+mx+'px '+my+'px;mask-position:'+mx+'px '+my+'px;animation-delay:calc(var(--dg-k,0) * '+h.dl+'ms)';
+    s.innerHTML=P.length?'<g transform="translate('+pl+' '+pt+')">'+P.filter(p=>p.d).map(p=>'<path d="'+p.d+'" fill-opacity="'+q(Math.min(1,p.o))+'" style="fill:'+p.c+'"></path>').join('')+'</g>':'';
     if(s.parentNode!==host)host.appendChild(s);
   }
   scan();

@@ -8,9 +8,9 @@ execFileSync('node', ['scripts/build.mjs'], { stdio: 'ignore' });
 const ui = await import('../dist/index.js');
 
 /* The public surface of 0.1.0: nothing ships by accident. */
-const PUBLIC = ['Badge', 'Breadcrumb', 'Button', 'Callout', 'Card', 'Checkbox', 'CornerMarks', 'Dialog', 'Dimension', 'Divider', 'DraftProgress', 'DrawingMode', 'Frame',
-  'GRIDS', 'GridRails', 'HANDS', 'Hatch', 'Icon', 'IconButton', 'Input', 'LevelMarker', 'MODES', 'MatitaProvider', 'Menu', 'NorthArrow', 'Pagination', 'PencilMode', 'Radio',
-  'ScaleBar', 'Scope', 'Sheet', 'Select', 'SectionLabel', 'Stepper', 'Switch', 'Table', 'Tabs', 'Tag', 'TitleBlock', 'Toast', 'Tooltip', 'Tweaks', 'ViewTitle',
+const PUBLIC = ['Alert', 'Badge', 'Breadcrumb', 'Button', 'Callout', 'Card', 'Checkbox', 'CornerMarks', 'Dialog', 'Dimension', 'EmptyState', 'Divider', 'DraftProgress', 'DrawingMode', 'Frame',
+  'GRIDS', 'GridRails', 'HANDS', 'Hatch', 'Icon', 'IconButton', 'Input', 'LevelMarker', 'List', 'ListItem', 'MODES', 'MatitaProvider', 'Menu', 'NorthArrow', 'PageHeader', 'Pagination', 'PencilMode', 'Radio',
+  'ScaleBar', 'Scope', 'Sheet', 'Select', 'SectionLabel', 'SegmentedControl', 'SkipLink', 'Stat', 'VisuallyHidden', 'Stepper', 'Switch', 'Table', 'TabPanel', 'Tabs', 'Tag', 'Textarea', 'TitleBlock', 'Toast', 'Tooltip', 'Tweaks', 'ViewTitle',
   'drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'Column', 'Layout', 'Row', 'Stack'];
 
 test('the package exports exactly the public list', () => {
@@ -29,7 +29,7 @@ test('every component takes className on its root', () => {
     Button: h(ui.Button, { className: 'cx' }, 'a'), Badge: h(ui.Badge, { className: 'cx' }, 'a'), Tag: h(ui.Tag, { className: 'cx' }, 'a'), Card: h(ui.Card, { className: 'cx', title: 't' }),
     IconButton: h(ui.IconButton, { className: 'cx', icon: 'check', label: 'l' }), Input: h(ui.Input, { className: 'cx' }), Select: h(ui.Select, { className: 'cx', options: ['a'] }),
     Checkbox: h(ui.Checkbox, { className: 'cx' }), Radio: h(ui.Radio, { className: 'cx', options: ['a'] }), Switch: h(ui.Switch, { className: 'cx' }),
-    Tabs: h(ui.Tabs, { className: 'cx', items: ['a'] }), Breadcrumb: h(ui.Breadcrumb, { className: 'cx', items: [{ label: 'a' }] }), Pagination: h(ui.Pagination, { className: 'cx', count: 3 }),
+    Tabs: h(ui.Tabs, { className: 'cx', items: ['a'] }), TabPanel: h(ui.TabPanel, { className: 'cx', tabs: 't', for: 'a' }), Breadcrumb: h(ui.Breadcrumb, { className: 'cx', items: [{ label: 'a' }] }), Pagination: h(ui.Pagination, { className: 'cx', count: 3 }),
     Stepper: h(ui.Stepper, { className: 'cx', steps: [{ label: 'a' }] }), Menu: h(ui.Menu, { className: 'cx', items: [{ label: 'a' }] }),
     Table: h(ui.Table, { className: 'cx', columns: [{ key: 'a' }], rows: [{ a: 1 }] }), Dialog: h(ui.Dialog, { className: 'cx', inline: true, title: 't' }), Toast: h(ui.Toast, { className: 'cx' }),
     Tooltip: h(ui.Tooltip, { className: 'cx', content: 'c' }, 'x'), Frame: h(ui.Frame, { className: 'cx' }), GridRails: h(ui.GridRails, { className: 'cx' }), Hatch: h(ui.Hatch, { className: 'cx' }),
@@ -37,7 +37,7 @@ test('every component takes className on its root', () => {
     Sheet: h(ui.Sheet, { className: 'cx' }), TitleBlock: h(ui.TitleBlock, { className: 'cx' }), ViewTitle: h(ui.ViewTitle, { className: 'cx' }), ScaleBar: h(ui.ScaleBar, { className: 'cx' }),
     NorthArrow: h(ui.NorthArrow, { className: 'cx' }), LevelMarker: h(ui.LevelMarker, { className: 'cx' }), DraftProgress: h(ui.DraftProgress, { className: 'cx' }),
     Icon: h(ui.Icon, { className: 'cx', name: 'check' }),
-    Stack: h(ui.Stack, { className: 'cx' }), Row: h(ui.Row, { className: 'cx' }), Column: h(ui.Column, { className: 'cx' }), Layout: h(ui.Layout, { className: 'cx' }),
+    Stack: h(ui.Stack, { className: 'cx' }), Row: h(ui.Row, { className: 'cx' }), Column: h(ui.Column, { className: 'cx' }), Layout: h(ui.Layout, { className: 'cx' }), SkipLink: h(ui.SkipLink, { className: 'cx' }), Stat: h(ui.Stat, { className: 'cx', value: 1, label: 'a' }), EmptyState: h(ui.EmptyState, { className: 'cx', title: 't' }), Textarea: h(ui.Textarea, { className: 'cx' }), Alert: h(ui.Alert, { className: 'cx', title: 't' }), PageHeader: h(ui.PageHeader, { className: 'cx', title: 't' }), SegmentedControl: h(ui.SegmentedControl, { className: 'cx', options: ['a'] }), List: h(ui.List, { className: 'cx' }), ListItem: h(ui.ListItem, { className: 'cx' }, 'a'), VisuallyHidden: h(ui.VisuallyHidden, { className: 'cx' }, 'a'),
   };
   for (const [name, el] of Object.entries(cases)) {
     const html = renderToStaticMarkup(el);
@@ -47,8 +47,8 @@ test('every component takes className on its root', () => {
 
 test('components forward refs', () => {
   const FORWARD_REF = Symbol.for('react.forward_ref');
-  for (const n of ['Button', 'IconButton', 'Badge', 'Tag', 'Card', 'Icon', 'Input', 'Select', 'Checkbox', 'Radio', 'Switch', 'Tabs', 'Breadcrumb', 'Pagination', 'Stepper', 'Menu',
-    'Table', 'Dialog', 'Toast', 'Tooltip', 'Frame', 'GridRails', 'Hatch', 'SectionLabel', 'Dimension', 'Callout', 'Divider', 'Sheet', 'TitleBlock', 'ViewTitle', 'ScaleBar', 'NorthArrow', 'LevelMarker', 'DraftProgress', 'Stack', 'Row', 'Column', 'Layout'])
+  for (const n of ['Button', 'IconButton', 'Badge', 'Tag', 'Card', 'Icon', 'Input', 'Select', 'Checkbox', 'Radio', 'Switch', 'Tabs', 'TabPanel', 'Breadcrumb', 'Pagination', 'Stepper', 'Menu',
+    'Table', 'Dialog', 'Toast', 'Tooltip', 'Frame', 'GridRails', 'Hatch', 'SectionLabel', 'Dimension', 'Callout', 'Divider', 'Sheet', 'TitleBlock', 'ViewTitle', 'ScaleBar', 'NorthArrow', 'LevelMarker', 'DraftProgress', 'Stack', 'Row', 'Column', 'Layout', 'SkipLink', 'Stat', 'List', 'ListItem', 'EmptyState', 'PageHeader', 'SegmentedControl', 'VisuallyHidden', 'Textarea', 'Alert'])
     assert.equal(ui[n].$$typeof, FORWARD_REF, n); // withScope wraps each one in a forwardRef
 });
 
@@ -123,4 +123,15 @@ test('Stack: orientation, reverse, wrap, spread justify', () => {
   const across = html(h(ui.Stack, { orientation: 'horizontal', divided: true }, kids));
   assert.ok(across.includes('v-flow') && !across.includes('h-flow'));
   assert.match(html(h(ui.Row, { reverse: true }, kids)), /flex-direction:row-reverse/);
+});
+
+test('SSR: the new components render to markup on the server without a DOM', () => {
+  const h = React.createElement, html = el => renderToStaticMarkup(el);
+  const out = html(h('div', null,
+    h(ui.SkipLink), h(ui.VisuallyHidden, null, 'v'), h(ui.Stat, { value: 1, label: 'l', trend: 'up', delta: '+1' }),
+    h(ui.List, { divided: true }, h(ui.ListItem, null, 'a'), h(ui.ListItem, { href: '/x' }, 'b')), h(ui.EmptyState, { title: 't', live: true }), h(ui.PageHeader, { title: 'p', eyebrow: 'e' }),
+    h(ui.SegmentedControl, { options: ['a', 'b'], 'aria-label': 'x' }), h(ui.Tabs, { id: 'k', items: ['a'] }), h(ui.TabPanel, { tabs: 'k', for: 'a', active: true }, 'p'),
+    h(ui.Textarea, { label: 'T', maxLength: 9, autoSize: true, error: 'e' }), h(ui.Alert, { variant: 'error', title: 'a', onDismiss() {} }), h(ui.Checkbox, { label: 'c', name: 'n', defaultChecked: true }), h(ui.Radio, { options: ['a'], defaultValue: 'a', name: 'r' })));
+  for (const part of ['class="m-skip"', '<dl', 'role="status"', '<h1', 'role="radiogroup"', 'id="k-tab-a"', 'role="tabpanel"', 'aria-labelledby=', '<input type="hidden" name="n"', '<ul', 'href="/x"', '<textarea', '0/9', 'role="alert"'])
+    assert.ok(out.includes(part), part);
 });

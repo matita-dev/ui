@@ -5,10 +5,10 @@
 /* accent becomes the cyan second line weight; annotations in warm chalk */
 --blue-50:#1A52A6;--blue-100:#235BAE;--blue-200:#3A70BF;--blue-400:#7CC0FA;--blue-500:#9FD3FF;--blue-600:#BFE2FF;--blue-700:#DDF0FF;
 --red-100:#4B4C98;--red-500:#FFA08C;--red-600:#FFC0B2;
---green-100:#1B5A93;--green-500:#8FE3B5;--amber-100:#35558F;--amber-500:#FFD37A;
---line-strong:#EEF5FF;--line-1:rgba(232,241,255,.34);--line-2:rgba(232,241,255,.2);--line-3:rgba(159,211,255,.1);--line-blue:rgba(159,211,255,.45);
+--green-100:#1B5A93;--green-500:#8FE3B5;--green-600:#8FE3B5;--amber-100:#35558F;--amber-500:#FFD37A;--amber-600:#FFD37A;
+--line-strong:#EEF5FF;--line-1:rgba(232,241,255,.34);--line-field:rgba(232,241,255,.51);--line-2:rgba(232,241,255,.2);--line-3:rgba(159,211,255,.1);--line-blue:rgba(159,211,255,.45);
 --surface-page:var(--paper-1);--surface-card:var(--paper-0);--surface-sunken:var(--paper-2);--surface-inverse:var(--ink-1);--surface-accent:var(--blue-500);--surface-accent-soft:var(--blue-50);
---text-primary:var(--ink-1);--text-body:var(--ink-2);--text-muted:var(--ink-3);--text-faint:var(--ink-4);--text-inverse:var(--paper-0);--text-accent:var(--blue-500);--text-redline:var(--red-500);--text-on-accent:#0B3D91;
+--text-primary:var(--ink-1);--text-body:var(--ink-2);--text-muted:var(--ink-3);--text-faint:var(--ink-4);--text-placeholder:var(--ink-3);--text-inverse:var(--paper-0);--text-accent:var(--blue-500);--text-redline:var(--red-500);--text-on-accent:#0B3D91;
 --border-frame:var(--line-strong);--border-default:var(--line-1);--border-subtle:var(--line-2);--border-guide:var(--line-2);--border-focus:var(--blue-500);
 --status-success:var(--green-500);--status-success-bg:var(--green-100);--status-warning:var(--amber-500);--status-warning-bg:var(--amber-100);--status-danger:var(--red-500);--status-danger-bg:var(--red-100);--status-info:var(--blue-500);--status-info-bg:var(--blue-100);
 --shadow-plate:3px 3px 0 0 var(--ink-1);--shadow-plate-blue:3px 3px 0 0 var(--blue-500);

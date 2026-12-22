@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack } from '../../src/index';
+import { Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
 
 const btn = React.createRef<HTMLButtonElement>();
 const inp = React.createRef<HTMLInputElement>();
@@ -40,3 +40,53 @@ export const bad1 = <Button variant="nope" />;
 export const bad2 = <Card mode="neon" />;
 // @ts-expect-error icon needs a name
 export const bad3 = <Icon />;
+
+export const named = (
+  <>
+    <Checkbox aria-label="Buy milk" id="a" name="n" data-id="1" invalid required onFocus={() => {}} />
+    <Switch aria-labelledby="t" />
+    <Radio options={['a']} aria-label="Pick" invalid />
+    <Card title="c" aria-label="x" id="y" role="group" />
+    <Tag aria-label="f" id="g" data-x="1">t</Tag>
+    <Tag onClick={(e: React.MouseEvent<HTMLElement>) => e.preventDefault()} disabled>t</Tag>
+  </>
+);
+
+export const panels = (<><Tabs id="v" items={['a']} /><TabPanel tabs="v" for="a" active aria-label="x" /></>);
+// @ts-expect-error a panel needs its tabs
+export const bad5 = <TabPanel for="a" />;
+
+export const skip = (<><SkipLink href="#c" /><Layout contentId="c">x</Layout><VisuallyHidden as="h2">Notes</VisuallyHidden></>);
+
+export const stat = <Stat value="1,204" label="Notes" icon="file" delta="+12" trend="up" hint="this week" aria-label="Notes" />;
+// @ts-expect-error a stat needs its label
+export const bad6 = <Stat value={1} />;
+
+export const list = (<List aria-label="Tasks" divided gap={2}><ListItem leading={<Checkbox aria-label="a" />} meta="Mon" actions={<Button>e</Button>} done selected revealActions onClick={() => {}}>a</ListItem><ListItem href="/x" interactive>b</ListItem></List>);
+
+export const hdr = (<><PageHeader eyebrow="Sheet 01" title={<>Good <em>morning</em></>} description="d" actions={<Button>New</Button>} level={2} headingRef={React.createRef<HTMLHeadingElement>()} />
+  <EmptyState icon="search" title="No notes" size="sm" headingLevel={2} framed live action={<Button>Add</Button>}>Try another word.</EmptyState></>);
+// @ts-expect-error a page header needs a title
+export const bad7 = <PageHeader />;
+
+export const seg = <SegmentedControl aria-label="Sheet" options={['ink', { value: 'pencil', label: 'Pencil', icon: 'pencil' }]} defaultValue="ink" onChange={v => v.toUpperCase()} size="sm" name="sheet" />;
+
+const ta = React.createRef<HTMLTextAreaElement>();
+export const fields = (<><Textarea ref={ta} label="Notes" hint="h" error="e" invalid required rows={4} maxLength={200} autoSize maxRows={8} size="sm" className="x" onChange={e => e.target.value} />
+  <Alert variant="warning" title="Careful" icon="info" onDismiss={() => {}} dismissLabel="Chiudi" action={<Button>Ok</Button>} role="note">Text</Alert></>);
+// @ts-expect-error unknown variant
+export const bad8 = <Alert variant="nope" />;
+
+export const labels = (<>
+  <Alert variant="danger" variantLabel="Errore" />
+  <Dlg closeLabel="Chiudi" />
+  <Toast tone="danger" onClose={() => {}} dismissLabel="Ignora" />
+  <IconButton icon="x" label="x" type="submit" />
+  <Select label="Pen" options={['a']} hint="h" error="e" required id="pen" aria-describedby="d" aria-label="p" data-testid="s" onBlur={e => e.currentTarget.value} onChange={v => v.toUpperCase()} />
+</>);
+// @ts-expect-error unknown button type
+export const bad9 = <IconButton icon="x" label="x" type="menu" />;
+export const wrapped = <Tabs items={['a']} wrap />;
+export const crumbs = <Breadcrumb label="Percorso" items={[{ label: 'Home' }]} />;
+export const crumbsNative = <Breadcrumb id="c" role="navigation" aria-labelledby="h" data-testid="crumbs" items={[]} />;
+

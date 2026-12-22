@@ -5,7 +5,7 @@
           h / v (absolute 1px lines) · h-flow / v-flow (in-flow rules) · h-heavy / v-heavy (2px sheet edges) · h-cons / v-cons (construction lines)
           arrow-l|r|u|d (dimension arrowheads, point direction) · plate shadows (--shadow-plate inline) are re-shaded by hand automatically
           shade (dark fills) · tint (light fills) · hatch (pattern layer, reads data-hatch) · svg / grain (graphite grain only) · clear (drop the element's fill)
-   Modifiers: dashed · dotted · blue · red */
+   Modifiers: dashed · dotted · blue · red · field (a form field's light box, drawn firmer for 3:1) */
 [data-mode="pencil"]{
 --paper-0:#F2EEE7;--paper-1:#EFEBE3;--paper-2:#E6E1D6;--paper-3:#DAD4C7;--paper-4:#C7C0B1;
 /* HB graphite — slightly cool against the warm sheet */
@@ -13,10 +13,10 @@
 /* blue pencil + red pencil replace drafting blue and redline */
 --blue-50:#E9EDF5;--blue-100:#DEE3EF;--blue-200:#C2CADD;--blue-400:#6F81B0;--blue-500:#445A92;--blue-600:#384C7C;--blue-700:#2C3C62;
 --red-100:#F1E0DA;--red-500:#B04A3A;--red-600:#8E3A2D;
---green-100:#E0EBE1;--green-500:#48785A;--amber-100:#F1E8D4;--amber-500:#957030;
---line-strong:#2F3033;--line-1:rgba(47,48,51,.36);--line-2:rgba(47,48,51,.2);--line-3:rgba(47,48,51,.09);--line-blue:rgba(68,90,146,.4);
+--green-100:#E0EBE1;--green-500:#48785A;--green-600:#35603F;--amber-100:#F1E8D4;--amber-500:#957030;--amber-600:#6E5120;
+--line-strong:#2F3033;--line-1:rgba(47,48,51,.36);--line-field:rgba(70,71,75,.63);--line-2:rgba(47,48,51,.2);--line-3:rgba(47,48,51,.09);--line-blue:rgba(68,90,146,.4);
 --surface-page:var(--paper-1);--surface-card:var(--paper-0);--surface-sunken:var(--paper-2);--surface-inverse:var(--ink-1);--surface-accent:var(--blue-500);--surface-accent-soft:var(--blue-50);
---text-primary:var(--ink-1);--text-body:var(--ink-2);--text-muted:var(--ink-3);--text-faint:var(--ink-4);--text-inverse:var(--paper-0);--text-accent:var(--blue-500);--text-redline:var(--red-500);--text-on-accent:#FFFFFF;
+--text-primary:var(--ink-1);--text-body:var(--ink-2);--text-muted:var(--ink-3);--text-faint:var(--ink-4);--text-placeholder:var(--ink-3);--text-inverse:var(--paper-0);--text-accent:var(--blue-500);--text-redline:var(--red-500);--text-on-accent:#FFFFFF;
 --border-frame:var(--line-strong);--border-default:var(--line-1);--border-subtle:var(--line-2);--border-guide:var(--line-2);--border-focus:var(--blue-500);
 --status-success:var(--green-500);--status-success-bg:var(--green-100);--status-warning:var(--amber-500);--status-warning-bg:var(--amber-100);--status-danger:var(--red-500);--status-danger-bg:var(--red-100);--status-info:var(--blue-500);--status-info-bg:var(--blue-100);
 --shadow-plate:3px 3px 0 0 rgba(47,48,51,.7);--shadow-plate-blue:3px 3px 0 0 rgba(68,90,146,.75);
