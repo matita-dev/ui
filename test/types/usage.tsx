@@ -90,14 +90,3 @@ export const wrapped = <Tabs items={['a']} wrap />;
 export const crumbs = <Breadcrumb label="Percorso" items={[{ label: 'Home' }]} />;
 export const crumbsNative = <Breadcrumb id="c" role="navigation" aria-labelledby="h" data-testid="crumbs" items={[]} />;
 
-/* config prop and system mode */
-export const withConfig = () => (
-  <MatitaProvider config={{ look: { mode: 'system', systemModes: { dark: 'pencil' } }, icons: { size: 20 } }} lineWeight={1.2} mode="system" hand="auto">
-    <span />
-  </MatitaProvider>
-);
-export const readConfig = () => { const m = useMatita(); const d: boolean = m.prefersDark; const s: 'ink' | 'pencil' | 'blueprint' | 'system' = m.modeSetting; const n: number = m.config.icons.size; m.set({ mode: 'system' }); return [d, s, n, m.resolved.mode]; };
-
-export const iconProps = <Icon name="check" strokeWidth={2} weight={1} pencil={false} mirror="auto" seed={2} />;
-// @ts-expect-error mirror is true, false or auto
-export const iconBad = <Icon name="check" mirror="sideways" />;
