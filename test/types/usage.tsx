@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
+import { Accordion, Collapsible, Pagination, TitleBlock, NorthArrow, ScaleBar, DraftProgress, Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
 
 const btn = React.createRef<HTMLButtonElement>();
 const inp = React.createRef<HTMLInputElement>();
@@ -90,3 +90,30 @@ export const wrapped = <Tabs items={['a']} wrap />;
 export const crumbs = <Breadcrumb label="Percorso" items={[{ label: 'Home' }]} />;
 export const crumbsNative = <Breadcrumb id="c" role="navigation" aria-labelledby="h" data-testid="crumbs" items={[]} />;
 
+
+export const links = (<>
+  <Button href="https://example.com" target="_blank" rel="me" hrefLang="it" newTabLabel="(si apre in una nuova scheda)">a</Button>
+  <Button href="/plan.pdf" download="plan.pdf" mode="pencil" aria-label="Plan">a</Button>
+  <Button href={Math.random() > 2 ? '/a' : undefined} type="submit">a</Button>
+</>);
+// @ts-expect-error target needs href
+export const bad10 = <Button target="_blank">a</Button>;
+// @ts-expect-error download needs href
+export const bad11 = <Button download>a</Button>;
+
+export const disclosure = (<>
+  <Collapsible trigger="More" defaultOpen onOpenChange={o => o === true} id="c" data-x="1">body</Collapsible>
+  <Accordion items={[{ id: 'a', title: 'A', content: 'x' }]} collapsible={false} onChange={id => id?.toUpperCase()} aria-label="x" />
+  <Accordion type="multiple" items={[{ title: 'A', content: 'x' }]} defaultValue={['a']} onChange={ids => ids.length} />
+</>);
+// @ts-expect-error several open sections need type="multiple"
+export const bad12 = <Accordion defaultValue={['a']} />;
+
+export const italian = (<>
+  <Pagination label="Pagine" previousLabel="Precedente" nextLabel="Successiva" count={3} />
+  <Tweaks title="Aspetto" labels={{ mode: 'Modo', pencil: 'Matita', lines: 'Linee' }} />
+  <TitleBlock label="Cartiglio" projectLabel="Progetto" revisionsLabel="Revisioni" />
+  <DraftProgress completeLabel="completo" /><NorthArrow aria-label="Nord" /><ScaleBar aria-label="Scala" />
+</>);
+// @ts-expect-error unknown word
+export const bad13 = <Tweaks labels={{ nope: 'x' }} />;
