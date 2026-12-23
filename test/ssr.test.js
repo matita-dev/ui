@@ -12,6 +12,7 @@ const h = React.createElement;
    React 18 warns about a layout effect there and React 19 does not, so that check only bites on 18. CI runs both. */
 const steps = [{ label: 'a' }, { label: 'b' }], items = [{ label: 'a', value: 'a' }];
 const CASES = {
+  Accordion: h(ui.Accordion, { defaultValue: 'a', items: [{ id: 'a', title: 'A', content: 'x' }, { id: 'b', title: 'B', content: 'y' }] }), Collapsible: h(ui.Collapsible, { trigger: 't', defaultOpen: true }, 'a'),
   Alert: h(ui.Alert, { title: 't', onDismiss() {} }, 'a'), Badge: h(ui.Badge, null, 'a'), Breadcrumb: h(ui.Breadcrumb, { items: [{ label: 'a', href: '#' }, { label: 'b' }] }),
   Button: h(ui.Button, { icon: 'check' }, 'a'), Callout: h(ui.Callout, { n: 1 }, 'a'), Card: h(ui.Card, { title: 't' }, 'a'), Checkbox: h(ui.Checkbox, { label: 'a', defaultChecked: true }),
   Column: h(ui.Column, null, 'a'), CornerMarks: h(ui.CornerMarks), Dialog: h(ui.Dialog, { inline: true, open: true, title: 't', onClose() {} }, 'a'), Dimension: h(ui.Dimension, null, 'a'),

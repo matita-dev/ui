@@ -1,6 +1,6 @@
 # Matita UI
 
-Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 50 components, three modes (ink, pencil, blueprint), responsive from 320px up.
+Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 52 components, three modes (ink, pencil, blueprint), responsive from 320px up.
 
 Part of [Matita](https://matita.dev), next to [`@matita/icons`](https://github.com/matita-dev/icons).
 
@@ -47,6 +47,7 @@ const { mode, set } = useMatita();
 - **Core:** Button, IconButton, Badge, Tag, Card, Icon, Divider, PageHeader
 - **Forms:** Input, Textarea, Select, Checkbox, Radio, Switch, SegmentedControl
 - **Navigation:** Tabs, TabPanel, Breadcrumb, Pagination, Menu, Stepper
+- **Disclosure:** Collapsible, Accordion
 - **Data and feedback:** Table, Stat, List, ListItem, EmptyState, Alert, Dialog, Toast, Tooltip
 - **Accessibility:** SkipLink, VisuallyHidden
 - **Layout:** Layout, Stack, Row, Column
@@ -71,6 +72,22 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 ```
 
 `gap` takes a step of the spacing scale (0 to 11) or a CSS length. `divided` draws a line between children, by hand in pencil mode. `Stack` also takes `orientation="horizontal"`, `reverse` and `wrap`.
+
+## Links that open a new tab
+
+`<Button href="..." target="_blank">` gets `rel="noopener noreferrer"` unless you pass your own `rel`, and a screen reader hears "(opens in a new tab)" after the label. `target`, `rel` and `download` need `href`.
+
+## Disclosure
+
+```jsx
+<Collapsible trigger="Drawing notes" defaultOpen>All sizes in millimetres.</Collapsible>
+<Accordion defaultValue="a" items={[
+  { id: 'a', title: 'Plan', content: 'Ground floor.' },
+  { id: 'b', title: 'Section', content: 'Through the stair.' },
+]} />
+```
+
+`Accordion` keeps one section open; `type="multiple"` lets any number be, and `collapsible={false}` always keeps one. Arrow keys, Home and End move between its headers.
 
 ## Forms
 
@@ -114,8 +131,13 @@ These words the components say by themselves have English defaults you can repla
 | `Stat` | `trendLabel` | "Up", "Down", "No change" |
 | `Select` | `placeholder` | "Select…" |
 | `Breadcrumb` | `label` | "Breadcrumb" |
-
-`Pagination`, `TitleBlock`, `NorthArrow`, `ScaleBar` and `Tweaks` still have some fixed English of their own.
+| `Pagination` | `label`, `previousLabel`, `nextLabel` | "Pagination", "Previous page", "Next page" |
+| `Button` with `target="_blank"` | `newTabLabel` | "(opens in a new tab)" |
+| `SkipLink` | children | "Skip to content" |
+| `Tweaks` | `title`, `labels` | "Tweaks", and its control and option names |
+| `TitleBlock` | `label`, `projectLabel`, `revisionsLabel` | "Title block", "Project", "Revisions" |
+| `DraftProgress` | `label`, `completeLabel` | "Drafting", "complete" |
+| `NorthArrow`, `ScaleBar` | `aria-label` | "North arrow", "Scale bar, 0 to 5 M at 1:100" |
 
 ## Responsive
 

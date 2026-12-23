@@ -19,6 +19,8 @@ export { Breadcrumb } from './components/navigation/Breadcrumb.jsx';
 export { Pagination } from './components/navigation/Pagination.jsx';
 export { Menu } from './components/navigation/Menu.jsx';
 export { Stepper } from './components/navigation/Stepper.jsx';
+export { Collapsible } from './components/disclosure/Collapsible.jsx';
+export { Accordion } from './components/disclosure/Accordion.jsx';
 export { Stat } from './components/data/Stat.jsx';
 export { List } from './components/data/List.jsx';
 export { ListItem } from './components/data/ListItem.jsx';

@@ -908,3 +908,119 @@ test('Breadcrumb label, Tabs count colour, Toast dismiss size', async () => {
   const x = $(box, 'button[aria-label=Dismiss]');
   assert.equal(x.style.width, '24px'); assert.equal(x.style.height, '24px');
 });
+
+test('Button link: a new tab gets a safe rel and says so; a rel of yours is kept; a disabled link drops them', async () => {
+  const { box } = await mount(h('div', null,
+    h(ui.Button, { href: '/a', target: '_blank' }, 'Docs'),
+    h(ui.Button, { href: '/b', target: '_blank', rel: 'me', 'aria-label': 'Profile', newTabLabel: '(nuova scheda)' }, 'x'),
+    h(ui.Button, { href: '/c', target: '_blank', newTabLabel: '' }, 'Quiet'),
+    h(ui.Button, { href: '/d', download: 'd.pdf', 'aria-label': 'Plan' }, 'x'),
+    h(ui.Button, { href: '/e', target: '_blank', rel: 'me', download: true, disabled: true }, 'Off'),
+    h(ui.Button, { target: '_blank', rel: 'me' }, 'Plain')));
+  const at = (el, ...n) => n.map(k => el.getAttribute(k)), [a, b, c, d, e] = box.querySelectorAll('a');
+  assert.deepEqual(at(a, 'href', 'target', 'rel', 'aria-label'), ['/a', '_blank', 'noopener noreferrer', null]);
+  assert.equal(a.textContent, 'Docs (opens in a new tab)');
+  assert.deepEqual(at(b, 'rel', 'aria-label'), ['me', 'Profile (nuova scheda)']); assert.equal(b.textContent, 'x');
+  assert.equal(c.textContent, 'Quiet'); assert.equal(c.rel, 'noopener noreferrer');
+  assert.deepEqual(at(d, 'download', 'target', 'rel', 'aria-label'), ['d.pdf', null, null, 'Plan']);
+  assert.deepEqual(at(e, 'href', 'target', 'rel', 'download'), [null, null, null, null]); assert.equal(e.textContent, 'Off');
+  assert.deepEqual(at($(box, 'button'), 'target', 'rel'), [null, null]); assert.equal($(box, 'button').textContent, 'Plain');
+});
+
+test('Pagination and Menu do not send a surrounding form', async () => {
+  let sent = 0;
+  const { box } = await mount(h('form', { onSubmit: e => { e.preventDefault(); sent++; } }, h(ui.Pagination, { count: 5, defaultPage: 2 }), h(ui.Menu, { items: [{ label: 'a' }] })));
+  const bs = [...box.querySelectorAll('button')];
+  assert.equal(bs.length, 8);
+  for (const b of bs) { assert.equal(b.type, 'button'); await click(b); }
+  assert.equal(sent, 0);
+});
+
+test('built-in words: English by default, all replaceable', async () => {
+  const names = box => [...box.querySelectorAll('[aria-label]')].map(n => n.getAttribute('aria-label'));
+  const view = it => h('div', null, h(ui.Pagination, { count: 2, ...(it && { label: 'Pagine', previousLabel: 'Precedente', nextLabel: 'Successiva' }) }),
+    h(ui.NorthArrow, { rotation: 30, ...(it && { 'aria-label': 'Nord' }) }), h(ui.ScaleBar, it ? { 'aria-label': 'Scala' } : null),
+    h(ui.TitleBlock, { project: 'P', revisions: [['A']], ...(it && { label: 'Cartiglio', projectLabel: 'Progetto', revisionsLabel: 'Revisioni' }) }),
+    h(ui.DraftProgress, { value: 1, ...(it && { label: 'Disegno', completeLabel: 'completo' }) }));
+  const en = (await mount(view(false))).box, it = (await mount(view(true))).box;
+  assert.deepEqual(names(en), ['Pagination', 'Previous page', 'Next page', 'North arrow, rotated 30°', 'Scale bar, 0 to 5 M at 1:100', 'Title block', 'Drafting']);
+  assert.deepEqual(names(it), ['Pagine', 'Precedente', 'Successiva', 'Nord', 'Scala', 'Cartiglio', 'Disegno']);
+  assert.match(en.textContent, /Project.*Revisions.*Drafting · complete/);
+  assert.match(it.textContent, /Progetto.*Revisioni.*Disegno · completo/);
+  assert.doesNotMatch(it.textContent, /Project|Revisions|complete/);
+  const labels = { mode: 'Modo', grid: 'Griglia', hand: 'Mano', line: 'Linea', redraw: 'Ridisegna', ink: 'China', pencil: 'Matita', blueprint: 'Cianografia', sketchy: 'Schizzo', clean: 'Pulito', none: 'Nessuna', lines: 'Linee', dots: 'Punti' };
+  const t = (await mount(h(ui.MatitaProvider, { mode: 'pencil' }, h(ui.Tweaks, { title: 'Aspetto', labels })))).box;
+  for (const w of Object.values(labels)) assert.ok(t.textContent.includes(w), w);
+  assert.doesNotMatch(t.textContent, /Mode|Grid|Hand|Line\b|Redraw|Ink|Pencil|Blueprint|Sketchy|Clean|None|Dots/);
+  assert.deepEqual(names(t), ['Modo', 'Griglia', 'Mano', 'Linea']);
+});
+
+test('Collapsible: button toggles the panel, aria wiring, controlled and disabled', async () => {
+  const got = [];
+  const { box } = await mount(h(ui.Collapsible, { trigger: 'More', id: 'root', 'data-x': '1', onOpenChange: v => got.push(v) }, 'hidden text'));
+  const b = $(box, 'button'), p = $(box, '[role=region]');
+  assert.equal($(box, '#root').getAttribute('data-x'), '1');
+  assert.equal(b.type, 'button');
+  assert.equal(b.getAttribute('aria-expanded'), 'false');
+  assert.equal(b.getAttribute('aria-controls'), p.id);
+  assert.equal(p.getAttribute('aria-labelledby'), b.id);
+  assert.equal(p.firstChild.style.visibility, 'hidden'); // closed content is out of the tab order
+  await click(b);
+  assert.equal(b.getAttribute('aria-expanded'), 'true');
+  assert.equal(p.firstChild.style.visibility, 'visible');
+  await click(b);
+  assert.deepEqual(got, [true, false]);
+  const c = await mount(h(ui.Collapsible, { trigger: 'x', open: false, onOpenChange: v => got.push(v) }, 'c'));
+  await click($(c.box, 'button'));
+  assert.equal(got.at(-1), true);
+  assert.equal($(c.box, 'button').getAttribute('aria-expanded'), 'false'); // controlled: the parent decides
+  const d = await mount(h(ui.Collapsible, { trigger: 'x', disabled: true }, 'c'));
+  await click($(d.box, 'button'));
+  assert.equal($(d.box, 'button').getAttribute('aria-expanded'), 'false');
+});
+
+test('Accordion: single keeps one open, multiple keeps several, arrows move between headers', async () => {
+  const items = [{ id: 'a', title: 'A', content: 'aa' }, { id: 'b', title: 'B', content: 'bb' }, { id: 'c', title: 'C', content: 'cc', disabled: true }, { id: 'd', title: 'D', content: 'dd' }];
+  const got = [], state = bs => bs.map(x => x.getAttribute('aria-expanded')).join();
+  const s = await mount(h(ui.Accordion, { items, defaultValue: 'a', onChange: v => got.push(v) }));
+  const bs = [...s.box.querySelectorAll('button')];
+  assert.equal(state(bs), 'true,false,false,false');
+  await click(bs[1]); assert.equal(state(bs), 'false,true,false,false');
+  await click(bs[1]); assert.equal(state(bs), 'false,false,false,false');
+  assert.deepEqual(got, ['b', null]);
+  bs[0].focus();
+  await key(bs[0], 'ArrowDown'); assert.equal(document.activeElement, bs[1]);
+  await key(bs[1], 'ArrowDown'); assert.equal(document.activeElement, bs[3]); // skips the disabled one
+  await key(bs[3], 'ArrowDown'); assert.equal(document.activeElement, bs[0]); // wraps
+  await key(bs[0], 'End'); assert.equal(document.activeElement, bs[3]);
+  await key(bs[3], 'Home'); assert.equal(document.activeElement, bs[0]);
+  const m = await mount(h(ui.Accordion, { items, type: 'multiple', defaultValue: ['a'], onChange: v => got.push(v) }));
+  const mb = [...m.box.querySelectorAll('button')];
+  await click(mb[1]); assert.equal(state(mb), 'true,true,false,false');
+  assert.deepEqual(got.at(-1), ['a', 'b']);
+  const c = await mount(h(ui.Accordion, { items, value: 'a', onChange: v => got.push(v) }));
+  const cb = [...c.box.querySelectorAll('button')];
+  await click(cb[1]); assert.equal(got.at(-1), 'b'); assert.equal(state(cb), 'true,false,false,false'); // controlled
+});
+
+test('Accordion: collapsible={false} keeps the open section and does not report a change', async () => {
+  const got = [], items = [{ id: 'a', title: 'A', content: 'aa' }, { id: 'b', title: 'B', content: 'bb' }];
+  const { box } = await mount(h(ui.Accordion, { items, defaultValue: 'a', collapsible: false, onChange: v => got.push(v) }));
+  const [a, b] = box.querySelectorAll('button');
+  assert.equal(a.getAttribute('aria-disabled'), 'true'); assert.equal(b.getAttribute('aria-disabled'), null);
+  await click(a); assert.equal(a.getAttribute('aria-expanded'), 'true'); assert.deepEqual(got, []);
+  await click(b); assert.deepEqual(got, ['b']); assert.equal(a.getAttribute('aria-disabled'), null);
+});
+
+test('Accordion: arrows skip controls and accordions inside a section; many sections are not landmarks', async () => {
+  const inner = h(ui.Accordion, { items: [{ title: 'inner', content: 'x' }] }), tabs = h(ui.Tabs, { id: 't', items: ['one', 'two'] });
+  const { box } = await mount(h(ui.Accordion, { type: 'multiple', defaultValue: ['0'], items: [{ title: 'A', content: h('div', null, tabs, inner) }, { title: 'B', content: 'b' }] }));
+  const by = t => [...box.querySelectorAll('button')].find(b => b.textContent === t);
+  by('A').focus();
+  await key(by('A'), 'ArrowDown'); assert.equal(document.activeElement, by('B'));
+  await key(by('B'), 'ArrowUp'); assert.equal(document.activeElement, by('A'));
+  by('inner').focus();
+  await key(by('inner'), 'End'); assert.equal(document.activeElement, by('inner'));
+  const many = await mount(h(ui.Accordion, { items: Array.from({ length: 7 }, (_, i) => ({ title: 'T' + i, content: 'c' })) }));
+  assert.equal(many.box.querySelectorAll('[role=region],[aria-labelledby]').length, 0);
+});

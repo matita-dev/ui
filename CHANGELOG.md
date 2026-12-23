@@ -4,6 +4,11 @@ Changes to `@matita/ui`. While the package is on 0.x, a minor version adds compo
 
 ## Unreleased
 
+- **Added:** `Collapsible` (one section that opens and closes) and `Accordion` (a stack of them, one open at a time or several, with arrow, Home and End keys between the headers).
+- **Added:** a `Button` with `href` takes `target`, `rel`, `download` and the other link attributes in its types. With `target="_blank"` it gets `rel="noopener noreferrer"` unless you pass a `rel`, and tells a screen reader "(opens in a new tab)" (`newTabLabel` changes the words, `''` drops them). TypeScript now rejects `target`, `rel` and `download` without `href`.
+- **Added:** the rest of the built-in English can be replaced: `Pagination` `label`, `previousLabel`, `nextLabel`; `Tweaks` `labels`; `TitleBlock` `label`, `projectLabel`, `revisionsLabel`; `DraftProgress` `completeLabel`; `aria-label` on `NorthArrow` and `ScaleBar`. The defaults are unchanged.
+- **Fixed:** the buttons of `Pagination` and `Menu` sent a surrounding form.
+- **Fixed:** a disabled `Button` link kept its `target`, `rel` and `download`.
 - **Fixed:** `Menu`, `Select`, `Pagination` and `Stepper` no longer log a `useLayoutEffect` warning when rendered on the server with React 18. The markup and the browser behaviour are unchanged.
 - **Fixed:** the hover background of `Menu` items was a flat grey box in Hand: Sketchy and in pencil mode. It is now drawn as hand-hatched shading, like `Button` and `IconButton` in the `ghost` variant.
 

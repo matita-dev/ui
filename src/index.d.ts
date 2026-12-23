@@ -59,6 +59,8 @@ export interface TweaksProps extends Omit<React.HTMLAttributes<HTMLElement>, 'ti
   sticky?: boolean;
   /** A foldable panel in the bottom-right corner instead of a bar. */
   floating?: boolean;
+  /** Its words in another language; the ones you leave out stay English. */
+  labels?: Partial<Record<'mode' | 'grid' | 'hand' | 'line' | 'redraw' | Mode | Hand | Grid, string>>;
 }
 export function Tweaks(props: TweaksProps): React.JSX.Element;
 
@@ -94,7 +96,19 @@ export interface ButtonOwn extends Base<HTMLElement> {
   /** Default 'button': in a form, pass 'submit' on the button that sends it. */
   type?: 'button' | 'submit' | 'reset';
 }
-export const Button: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, ButtonOwn>>>;
+type AnchorOnly = Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'target' | 'rel' | 'download' | 'hrefLang' | 'ping' | 'referrerPolicy'>;
+/** A Button without link attributes. `href` alone is fine here; `target`, `rel` and `download` need it (ButtonLinkProps). */
+export type ButtonPlainProps = Native<HTMLElement, ButtonOwn> & { [K in keyof AnchorOnly | 'newTabLabel']?: never };
+/** A Button with `href`: a real link, with a link's attributes. */
+export type ButtonLinkProps = Omit<Native<HTMLElement, ButtonOwn>, 'href' | 'type' | keyof AnchorOnly> & Omit<AnchorOnly, 'rel'> & {
+  href: string;
+  /** Default 'noopener noreferrer' with target="_blank"; what you pass is used as it is. */
+  rel?: string;
+  type?: string;
+  /** Said by a screen reader after the label when target is "_blank". Default '(opens in a new tab)'; pass '' for none. */
+  newTabLabel?: string;
+};
+export const Button: React.ForwardRefExoticComponent<WithMode<ButtonPlainProps | ButtonLinkProps>>;
 
 export interface IconButtonOwn extends Base<HTMLButtonElement> {
   icon: string;
@@ -408,6 +422,11 @@ export interface PaginationOwn extends Base<HTMLElement> {
   /** Total number of pages. */
   count?: number;
   onChange?: (page: number) => void;
+  /** Accessible name of the landmark. Default 'Pagination'; give each its own when a page has two. */
+  label?: string;
+  /** Accessible names of the arrows. Defaults 'Previous page' and 'Next page'. */
+  previousLabel?: string;
+  nextLabel?: string;
 }
 export const Pagination: React.ForwardRefExoticComponent<WithMode<PaginationOwn>>;
 
@@ -435,6 +454,31 @@ export interface StepperOwn extends Base<HTMLOListElement> {
   orientation?: 'auto' | 'horizontal' | 'vertical';
 }
 export const Stepper: React.ForwardRefExoticComponent<WithMode<StepperOwn>>;
+
+/* ---- Disclosure ---- */
+
+export interface CollapsibleOwn extends Base<HTMLDivElement> {
+  /** The header; it is the button that opens and closes the section. */
+  trigger: React.ReactNode;
+  open?: boolean;
+  /** Start open when uncontrolled. Default false. */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
+}
+export const Collapsible: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, CollapsibleOwn>>>;
+
+/** Items without an `id` are identified by their index, as a string. */
+export interface AccordionItem { id?: string; title: React.ReactNode; content: React.ReactNode; disabled?: boolean }
+export interface AccordionBase extends Omit<Base<HTMLDivElement>, 'children'> {
+  items?: AccordionItem[];
+}
+export type AccordionOwn =
+  | (AccordionBase & { type?: 'single'; value?: string | null; defaultValue?: string | null; onChange?: (id: string | null) => void;
+      /** Whether the open section can be closed again. Default true. */
+      collapsible?: boolean })
+  | (AccordionBase & { type: 'multiple'; value?: string[]; defaultValue?: string[]; onChange?: (ids: string[]) => void; collapsible?: never });
+export const Accordion: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, AccordionOwn>>>;
 
 /* ---- Data ---- */
 
@@ -574,22 +618,22 @@ export interface SheetOwn extends Base<HTMLDivElement> { zones?: [number, number
 export const Sheet: React.ForwardRefExoticComponent<WithMode<SheetOwn>>;
 
 export interface TitleBlockField { label: React.ReactNode; value: React.ReactNode; size?: 'big'; full?: boolean }
-export interface TitleBlockOwn { project?: React.ReactNode; subtitle?: React.ReactNode; fields?: TitleBlockField[]; revisions?: React.ReactNode[][]; className?: string; style?: React.CSSProperties; ref?: React.Ref<HTMLElement> }
+export interface TitleBlockOwn { project?: React.ReactNode; subtitle?: React.ReactNode; fields?: TitleBlockField[]; revisions?: React.ReactNode[][]; /** Accessible name. Default 'Title block'. */ label?: string; /** Default 'Project'. */ projectLabel?: React.ReactNode; /** Default 'Revisions'. */ revisionsLabel?: React.ReactNode; className?: string; style?: React.CSSProperties; ref?: React.Ref<HTMLElement> }
 export const TitleBlock: React.ForwardRefExoticComponent<WithMode<TitleBlockOwn>>;
 
 export interface ViewTitleOwn { number?: React.ReactNode; title?: React.ReactNode; scale?: React.ReactNode; className?: string; style?: React.CSSProperties; ref?: React.Ref<HTMLDivElement> }
 export const ViewTitle: React.ForwardRefExoticComponent<WithMode<ViewTitleOwn>>;
 
-export interface ScaleBarOwn { segments?: number; unit?: string; ratio?: string; segmentWidth?: number; className?: string; style?: React.CSSProperties; ref?: React.Ref<SVGSVGElement> }
+export interface ScaleBarOwn { segments?: number; unit?: string; ratio?: string; segmentWidth?: number; /** Replaces the whole English name ('Scale bar, 0 to 5 M at 1:100'). */ 'aria-label'?: string; className?: string; style?: React.CSSProperties; ref?: React.Ref<SVGSVGElement> }
 export const ScaleBar: React.ForwardRefExoticComponent<WithMode<ScaleBarOwn>>;
 
-export interface NorthArrowOwn { size?: number; rotation?: number; label?: string; className?: string; style?: React.CSSProperties; ref?: React.Ref<SVGSVGElement> }
+export interface NorthArrowOwn { size?: number; rotation?: number; label?: string; /** Replaces the whole English name ('North arrow, rotated 30°'). */ 'aria-label'?: string; className?: string; style?: React.CSSProperties; ref?: React.Ref<SVGSVGElement> }
 export const NorthArrow: React.ForwardRefExoticComponent<WithMode<NorthArrowOwn>>;
 
 export interface LevelMarkerOwn { value?: React.ReactNode; label?: React.ReactNode; length?: number; tone?: 'ink' | 'blue'; className?: string; style?: React.CSSProperties; ref?: React.Ref<HTMLDivElement> }
 export const LevelMarker: React.ForwardRefExoticComponent<WithMode<LevelMarkerOwn>>;
 
-export interface DraftProgressOwn { /** 0 to 1. */ value?: number; label?: string; stage?: string; className?: string; style?: React.CSSProperties; ref?: React.Ref<HTMLDivElement> }
+export interface DraftProgressOwn { /** 0 to 1. */ value?: number; label?: string; stage?: string; /** Shown after the label at 1. Default 'complete'. */ completeLabel?: string; className?: string; style?: React.CSSProperties; ref?: React.Ref<HTMLDivElement> }
 export const DraftProgress: React.ForwardRefExoticComponent<WithMode<DraftProgressOwn>>;
 
 export interface PencilModeProps { enabled?: boolean; className?: string; style?: React.CSSProperties; children?: React.ReactNode }
