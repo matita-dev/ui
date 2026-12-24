@@ -8,7 +8,7 @@ execFileSync('node', ['scripts/build.mjs'], { stdio: 'ignore' });
 const ui = await import('../dist/index.js');
 
 /* The public surface: nothing ships by accident. */
-const PUBLIC = ['Accordion', 'Collapsible', 'Alert', 'Badge', 'Breadcrumb', 'Button', 'Callout', 'Card', 'Checkbox', 'CornerMarks', 'Dialog', 'Dimension', 'EmptyState', 'Divider', 'DraftProgress', 'DrawingMode', 'Frame',
+const PUBLIC = ['Accordion', 'Calendar', 'DatePicker', 'TimeSlotList', 'Collapsible', 'Alert', 'Badge', 'Breadcrumb', 'Button', 'Callout', 'Card', 'Checkbox', 'CornerMarks', 'Dialog', 'Dimension', 'EmptyState', 'Divider', 'DraftProgress', 'DrawingMode', 'Frame',
   'GRIDS', 'GridRails', 'HANDS', 'Hatch', 'Icon', 'IconButton', 'Input', 'LevelMarker', 'List', 'ListItem', 'MODES', 'MatitaProvider', 'Menu', 'Nav', 'ToastRegion', 'useToast', 'NorthArrow', 'PageHeader', 'Pagination', 'PencilMode', 'Radio',
   'ScaleBar', 'Scope', 'Sheet', 'Select', 'SectionLabel', 'SegmentedControl', 'SkipLink', 'Stat', 'VisuallyHidden', 'Stepper', 'Switch', 'Table', 'TabPanel', 'Tabs', 'Tag', 'Textarea', 'TitleBlock', 'Toast', 'Tooltip', 'Tweaks', 'ViewTitle',
   'drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'Column', 'Layout', 'Row', 'Stack'];
@@ -37,6 +37,7 @@ test('every component takes className on its root', () => {
     SectionLabel: h(ui.SectionLabel, { className: 'cx' }, 'a'), Dimension: h(ui.Dimension, { className: 'cx' }), Callout: h(ui.Callout, { className: 'cx', n: 1 }), Divider: h(ui.Divider, { className: 'cx' }),
     Sheet: h(ui.Sheet, { className: 'cx' }), TitleBlock: h(ui.TitleBlock, { className: 'cx' }), ViewTitle: h(ui.ViewTitle, { className: 'cx' }), ScaleBar: h(ui.ScaleBar, { className: 'cx' }),
     NorthArrow: h(ui.NorthArrow, { className: 'cx' }), LevelMarker: h(ui.LevelMarker, { className: 'cx' }), DraftProgress: h(ui.DraftProgress, { className: 'cx' }),
+    Calendar: h(ui.Calendar, { className: 'cx' }), DatePicker: h(ui.DatePicker, { className: 'cx' }), TimeSlotList: h(ui.TimeSlotList, { className: 'cx', slots: [{ value: '19:30' }] }),
     Icon: h(ui.Icon, { className: 'cx', name: 'check' }),
     Stack: h(ui.Stack, { className: 'cx' }), Row: h(ui.Row, { className: 'cx' }), Column: h(ui.Column, { className: 'cx' }), Layout: h(ui.Layout, { className: 'cx' }), SkipLink: h(ui.SkipLink, { className: 'cx' }), Stat: h(ui.Stat, { className: 'cx', value: 1, label: 'a' }), EmptyState: h(ui.EmptyState, { className: 'cx', title: 't' }), Textarea: h(ui.Textarea, { className: 'cx' }), Alert: h(ui.Alert, { className: 'cx', title: 't' }), PageHeader: h(ui.PageHeader, { className: 'cx', title: 't' }), SegmentedControl: h(ui.SegmentedControl, { className: 'cx', options: ['a'] }), List: h(ui.List, { className: 'cx' }), ListItem: h(ui.ListItem, { className: 'cx' }, 'a'), VisuallyHidden: h(ui.VisuallyHidden, { className: 'cx' }, 'a'),
   };
@@ -48,7 +49,7 @@ test('every component takes className on its root', () => {
 
 test('components forward refs', () => {
   const FORWARD_REF = Symbol.for('react.forward_ref');
-  for (const n of ['Button', 'IconButton', 'Badge', 'Tag', 'Card', 'Icon', 'Input', 'Select', 'Checkbox', 'Radio', 'Switch', 'Tabs', 'TabPanel', 'Breadcrumb', 'Pagination', 'Stepper', 'Menu', 'Nav', 'ToastRegion', 'Collapsible', 'Accordion',
+  for (const n of ['Button', 'IconButton', 'Badge', 'Tag', 'Card', 'Icon', 'Input', 'Select', 'Checkbox', 'Radio', 'Switch', 'Tabs', 'TabPanel', 'Breadcrumb', 'Pagination', 'Stepper', 'Menu', 'Nav', 'ToastRegion', 'Collapsible', 'Accordion', 'Calendar', 'DatePicker', 'TimeSlotList',
     'Table', 'Dialog', 'Toast', 'Tooltip', 'Frame', 'GridRails', 'Hatch', 'SectionLabel', 'Dimension', 'Callout', 'Divider', 'Sheet', 'TitleBlock', 'ViewTitle', 'ScaleBar', 'NorthArrow', 'LevelMarker', 'DraftProgress', 'Stack', 'Row', 'Column', 'Layout', 'SkipLink', 'Stat', 'List', 'ListItem', 'EmptyState', 'PageHeader', 'SegmentedControl', 'VisuallyHidden', 'Textarea', 'Alert'])
     assert.equal(ui[n].$$typeof, FORWARD_REF, n); // withScope wraps each one in a forwardRef
 });

@@ -1186,3 +1186,126 @@ test('Nav: router link slot, shapes and modes', async t => {
   assert.equal(logged.mock.callCount(), 0);
   const css = readFileSync('dist/ui.css', 'utf8'); assert.ok(css.includes('@container (min-width: 17rem)') && css.includes('.m-nav[data-compact="auto"] { container-type: inline-size'));
 });
+
+/* Text in a controlled field, the way React hears it. */
+const type = (el, text) => act(async () => { Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(el, text); el.dispatchEvent(new window.Event('input', { bubbles: true })); });
+const focusOn = el => act(async () => el.focus());
+const day = (box, iso) => $(box, `[data-date="${iso}"]`);
+
+test('Calendar: names, week start and numbers follow the locale; the grid is a grid', async () => {
+  const it = (await mount(h(ui.Calendar, { value: '2026-12-25', locale: 'it-IT', 'aria-label': 'Giorno' }))).box, us = (await mount(h(ui.Calendar, { value: '2026-12-25', locale: 'en-US' }))).box;
+  const heads = b => [...b.querySelectorAll('[role=columnheader]')].map(x => x.getAttribute('aria-label'));
+  assert.equal(heads(it)[0], 'lunedì'); assert.equal(heads(us)[0], 'Sunday'); assert.equal(heads(it).length, 7);
+  assert.equal($(it, '[aria-live=polite]').textContent, 'dicembre 2026'); assert.equal($(us, '[aria-live=polite]').textContent, 'December 2026');
+  assert.equal(document.getElementById($(it, '[role=grid]').getAttribute('aria-labelledby')).textContent, 'dicembre 2026');
+  assert.equal(it.querySelectorAll('[data-date]').length, 31); assert.equal($(it, '[role=group]').getAttribute('aria-label'), 'Giorno');
+  for (const r of it.querySelectorAll('[role=row]')) assert.equal(r.children.length, 7);
+  assert.equal(day(it, '2026-12-25').getAttribute('aria-label'), 'venerdì 25 dicembre 2026'); assert.equal(day(it, '2026-12-25').getAttribute('aria-selected'), 'true');
+  assert.equal([...day(it, '2026-12-25').parentNode.children].indexOf(day(it, '2026-12-25')), 4); assert.equal([...day(us, '2026-12-25').parentNode.children].indexOf(day(us, '2026-12-25')), 5);
+  assert.equal(it.querySelectorAll('[tabindex="0"]').length, 1);
+});
+
+test('Calendar: arrows, Home, End, Page keys, across months; Enter and Space pick; limits hold', async () => {
+  const got = [], months = [];
+  const { box } = await mount(h(ui.Calendar, { defaultValue: '2026-12-30', locale: 'it-IT', max: '2028-02-10', disabledDates: d => d === '2027-01-06', onChange: d => got.push(d), onMonthChange: m => months.push(m) }));
+  const at = () => document.activeElement.dataset.date, go = (k, x) => key(document.activeElement, k, x);
+  await focusOn(day(box, '2026-12-30'));
+  await go('ArrowRight'); assert.equal(at(), '2026-12-31'); await go('ArrowRight'); assert.equal(at(), '2027-01-01'); assert.deepEqual(months, ['2027-01']);
+  await go('ArrowUp'); assert.equal(at(), '2026-12-25'); await go('ArrowDown'); assert.equal(at(), '2027-01-01');
+  await go('Home'); assert.equal(at(), '2026-12-28'); await go('End'); assert.equal(at(), '2027-01-03');
+  await go('PageDown'); assert.equal(at(), '2027-02-03'); await go('PageUp'); await go('PageDown', { shiftKey: true }); assert.equal(at(), '2028-01-03');
+  await go('PageDown'); assert.equal(at(), '2028-02-03'); await go('ArrowDown'); assert.equal(at(), '2028-02-10', 'stops at max');
+  await go('PageUp', { shiftKey: true }); await go('PageUp'); assert.equal(at(), '2027-01-10');
+  await go('ArrowUp'); await go('ArrowRight'); await go('ArrowRight'); await go('ArrowRight'); assert.equal(at(), '2027-01-06');
+  assert.equal(document.activeElement.getAttribute('aria-disabled'), 'true'); assert.equal(document.activeElement.style.textDecoration, 'line-through');
+  await go('Enter'); assert.deepEqual(got, []); await go('ArrowRight'); await go(' '); assert.deepEqual(got, ['2027-01-07']); assert.equal(document.activeElement.getAttribute('aria-selected'), 'true');
+  assert.equal(box.querySelectorAll('[tabindex="0"]').length, 1);
+});
+
+test('Calendar: month arrows are named and stop at the limits; controlled value and month', async () => {
+  const months = [];
+  const { box } = await mount(h(ui.Calendar, { defaultMonth: '2026-12', min: '2026-12-10', max: '2027-01-20', previousLabel: 'Prima', nextLabel: 'Dopo', onMonthChange: m => months.push(m) }));
+  const [prev, next] = box.querySelectorAll('button'); assert.equal(prev.getAttribute('aria-label'), 'Prima'); assert.equal(next.getAttribute('aria-label'), 'Dopo');
+  assert.equal(prev.getAttribute('aria-disabled'), 'true'); await click(prev); assert.deepEqual(months, []);
+  assert.equal($(box, '[data-date][tabindex="0"]').dataset.date >= '2026-12-10', true);
+  await click(next); assert.deepEqual(months, ['2027-01']); assert.equal(next.getAttribute('aria-disabled'), 'true'); assert.equal($(box, '[aria-live]').textContent, 'January 2027');
+  const c = await mount(h(ui.Calendar, { value: '2026-12-01', month: '2026-12' })); await click(day(c.box, '2026-12-05')); await click(c.box.querySelectorAll('button')[1]);
+  assert.equal($(c.box, '[aria-selected=true]').dataset.date, '2026-12-01'); assert.equal($(c.box, '[aria-live]').textContent, 'December 2026');
+});
+
+test('Calendar: today is marked; the server lays out a month but hides it, and hydrates without a warning', async t => {
+  const now = new Date(), pad = n => String(n).padStart(2, '0'), today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const { renderToString } = await import('react-dom/server'), { hydrateRoot } = await import('react-dom/client');
+  const box = document.createElement('div'); document.body.appendChild(box); box.innerHTML = renderToString(h(ui.Calendar));
+  assert.equal(box.firstChild.style.visibility, 'hidden'); assert.equal($(box, '[aria-current]'), null);
+  const logged = []; t.mock.method(console, 'error', (...a) => logged.push(a.join(' ')));
+  await act(async () => { hydrateRoot(box, h(ui.Calendar)); });
+  assert.deepEqual(logged, []); assert.equal(box.firstChild.style.visibility, ''); assert.equal($(box, '[aria-current=date]').dataset.date, today);
+  assert.equal(renderToString(h(ui.Calendar, { defaultMonth: '2026-12' })).includes('visibility'), false);
+});
+
+test('DatePicker: typed text is read in the locale order, on blur or Enter; the form gets ISO', async () => {
+  const got = [], ref = React.createRef();
+  const { box } = await mount(h('form', null, h(ui.DatePicker, { ref, label: 'Data', name: 'date', id: 'dp', locale: 'it-IT', onChange: d => got.push(d), className: 'x' }), h('button', { type: 'button', id: 'else' }, 'x')));
+  const i = ref.current; assert.equal(i.id, 'dp'); assert.equal($(box, 'label').htmlFor, 'dp'); assert.equal(i.placeholder, 'gg/mm/aaaa'); assert.ok(box.querySelector('.x').contains(i)); assert.equal(i.name, '');
+  await focusOn(i); await type(i, '5/2/2026'); assert.deepEqual(got, []); await focusOn($(box, '#else'));
+  assert.deepEqual(got, ['2026-02-05']); assert.equal(i.value, '05/02/2026'); assert.equal($(box, '[name=date]').value, '2026-02-05');
+  for (const [text, iso] of [['06022026', '2026-02-06'], ['7.2.26', '2026-02-07'], ['2026-02-08', '2026-02-08'], ['', null]]) { await focusOn(i); await type(i, text); await key(i, 'Enter'); assert.equal(got.at(-1), iso, text); }
+  assert.equal($(box, '[name=date]').value, '');
+  const us = await mount(h(ui.DatePicker, { locale: 'en-US', onChange: d => got.push(d) })), u = $(us.box, 'input'); await type(u, '2/5/2026'); await key(u, 'Enter'); assert.equal(got.at(-1), '2026-02-05');
+});
+
+test('DatePicker: bad text and unavailable days stay with a message, the value is null, the form is held back', async () => {
+  const got = [];
+  const App = () => { const [v, set] = React.useState('2026-12-24'); return h('div', null, h(ui.DatePicker, { value: v, locale: 'it-IT', min: '2026-12-01', disabledDates: d => d === '2026-12-25', invalidMessage: 'Non è una data', onChange: d => { got.push(d); set(d); } }), h('button', { id: 'set', onClick: () => set('2026-12-30') }, 's')); };
+  const { box } = await mount(h(App)), i = $(box, 'input'); assert.equal(i.value, '24/12/2026');
+  await type(i, '31/02/2026'); await key(i, 'Enter');
+  assert.deepEqual(got, [null]); assert.equal(i.value, '31/02/2026'); assert.equal($(box, '[role=alert]').textContent, 'Non è una data'); assert.equal(i.getAttribute('aria-invalid'), 'true'); assert.equal(i.validity.customError, true);
+  await type(i, '25/12/2026'); assert.equal($(box, '[role=alert]'), null, 'the message goes while typing'); await key(i, 'Enter'); assert.equal($(box, '[role=alert]').textContent, 'This day is not available');
+  await type(i, '30/11/2026'); await key(i, 'Enter'); assert.equal($(box, '[role=alert]').textContent, 'This day is not available'); assert.deepEqual(got, [null]);
+  await type(i, '26/12/2026'); await key(i, 'Enter'); assert.equal(got.at(-1), '2026-12-26'); assert.equal(i.validity.customError, false);
+  await type(i, 'x'); await key(i, 'Enter'); await click($(box, '#set')); assert.equal(i.value, '30/12/2026'); assert.equal($(box, '[role=alert]'), null);
+});
+
+test('DatePicker: the button names the date and opens the calendar; Escape, a choice, a click outside close it and focus returns', async () => {
+  const got = [];
+  const { box } = await mount(h('div', null, h(ui.DatePicker, { defaultValue: '2026-12-24', locale: 'en-US', onChange: d => got.push(d) }), h('button', { id: 'after' }, 'x')));
+  const i = $(box, 'input'), b = $(box, '[aria-haspopup=dialog]'), pop = () => $(box, '[role=dialog]');
+  assert.equal(b.getAttribute('aria-label'), 'Choose date, Thursday, December 24, 2026'); assert.equal(b.getAttribute('aria-expanded'), 'false'); assert.equal(b.type, 'button');
+  await focusOn(b); await click(b); assert.equal(b.getAttribute('aria-expanded'), 'true'); assert.equal(b.getAttribute('aria-controls'), pop().id); assert.equal(pop().getAttribute('aria-label'), 'Choose date');
+  assert.equal(document.activeElement.dataset.date, '2026-12-24');
+  await key(document.activeElement, 'Escape'); assert.equal(pop(), null); assert.equal(document.activeElement, b); assert.deepEqual(got, []);
+  await focusOn(i); await key(i, 'ArrowDown'); assert.equal(pop(), null); await key(i, 'ArrowDown', { altKey: true }); assert.ok(pop());
+  await key(document.activeElement, 'ArrowRight'); await key(document.activeElement, 'Enter'); assert.equal(pop(), null); assert.deepEqual(got, ['2026-12-25']); assert.equal(i.value, '12/25/2026'); assert.equal(document.activeElement, i);
+  await click(b); await click(day(box, '2026-12-28')); assert.equal(got.at(-1), '2026-12-28');
+  await click(b); await act(async () => document.body.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }))); assert.equal(pop(), null);
+  await focusOn(b); await click(b); await focusOn($(box, '#after')); assert.equal(pop(), null, 'Tab out closes');
+  const d = await mount(h(ui.DatePicker, { disabled: true, name: 'n' })); assert.ok($(d.box, '[aria-haspopup]').disabled && $(d.box, 'input').disabled && $(d.box, '[name=n]').disabled);
+});
+
+test('TimeSlotList: a radiogroup that skips what is taken; times in the locale; name posts', async () => {
+  const got = [], slots = [{ value: '19:00', disabled: true, hint: 'Full' }, { value: '19:30' }, { value: '20:00', hint: '2 left' }, { value: '20:30', disabled: true }, { value: 'late', label: 'Late' }];
+  const { box } = await mount(h(ui.TimeSlotList, { 'aria-label': 'Time', locale: 'en-US', slots, name: 'time', onChange: v => got.push(v) }));
+  const r = [...box.querySelectorAll('[role=radio]')]; assert.equal($(box, '[role=radiogroup]').getAttribute('aria-label'), 'Time');
+  assert.equal(r[1].textContent.replace(/\s/g, ' '), '7:30 PM'); assert.equal(r[2].textContent.replace(/\s/g, ' '), '8:00 PM 2 left'); assert.equal(r[4].textContent, 'Late');
+  assert.deepEqual(r.map(x => x.tabIndex), [-1, 0, -1, -1, -1]); assert.equal(r[0].getAttribute('aria-disabled'), 'true'); assert.equal(r[0].firstChild.style.textDecoration, 'line-through'); assert.ok(r[0].dataset.pencil.includes('dashed'));
+  await click(r[0]); assert.deepEqual(got, []); assert.equal($(box, 'input'), null);
+  await focusOn(r[1]); await key(r[1], 'ArrowRight'); assert.equal(document.activeElement, r[2]); await key(r[2], 'ArrowDown'); assert.equal(document.activeElement, r[4]); await key(r[4], 'ArrowRight'); assert.equal(document.activeElement, r[1]);
+  await key(r[1], 'End'); await key(r[4], 'ArrowUp'); assert.deepEqual(got, ['20:00', 'late', '19:30', 'late', '20:00']); assert.equal($(box, '[name=time]').value, '20:00'); assert.deepEqual(r.map(x => x.getAttribute('aria-checked')), ['false', 'false', 'true', 'false', 'false']);
+  const it = await mount(h(ui.TimeSlotList, { locale: 'it-IT', columns: 3, slots: [{ value: '19:30' }], value: null })); await click($(it.box, 'button'));
+  assert.equal($(it.box, 'button').textContent, '19:30'); assert.equal($(it.box, 'button').getAttribute('aria-checked'), 'false', 'controlled'); assert.ok(it.box.firstChild.style.gridTemplateColumns.startsWith('repeat(3'));
+  await mount(h(ui.TimeSlotList)); // no slots: nothing throws
+});
+
+test('DatePicker: the calendar opens over the field when there is no room below, and stays inside the screen', async () => {
+  const root = document.documentElement, P = window.HTMLElement.prototype, was = Object.getOwnPropertyDescriptor(P, 'getBoundingClientRect'), rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+  Object.defineProperty(root, 'clientWidth', { configurable: true, value: 320 }); Object.defineProperty(root, 'clientHeight', { configurable: true, value: 700 });
+  const inner = Object.getOwnPropertyDescriptor(window, 'innerHeight'); Object.defineProperty(window, 'innerHeight', { configurable: true, value: 2000 }); // what a phone says while the page overflows
+  let top = 600;
+  Object.defineProperty(P, 'getBoundingClientRect', { configurable: true, writable: true, value() { return this.getAttribute('role') === 'dialog' ? rect(170, 0, 304, 378) : this.getAttribute('data-pencil')?.includes('field') || this.getAttribute('data-pencil') === 'box-blue' ? rect(158, top, 150, 40) : rect(158, top - 20, 150, 60); } });
+  try {
+    const { box } = await mount(h(ui.DatePicker)), pop = () => $(box, '[role=dialog]').style;
+    await click($(box, '[aria-haspopup]')); assert.equal(pop().bottom, '46px'); assert.equal(pop().top, ''); assert.equal(pop().left, '-150px');
+    await key(document.activeElement, 'Escape'); top = 100; await click($(box, '[aria-haspopup]')); assert.equal(pop().top, '66px'); assert.equal(pop().bottom, '');
+  } finally { if (was) Object.defineProperty(P, 'getBoundingClientRect', was); else delete P.getBoundingClientRect; delete root.clientWidth; delete root.clientHeight; if (inner) Object.defineProperty(window, 'innerHeight', inner); }
+});

@@ -1,9 +1,10 @@
 import React from 'react';
 import { Icon } from '../core/Icon.jsx';
-export const Input=React.forwardRef(function Input({label,hint,error,icon,suffix,size='md',value,defaultValue,placeholder,type='text',disabled=false,onChange,onFocus,onBlur,id,'aria-describedby':describedBy,className,style,...rest},ref){
+export const Input=React.forwardRef(function Input({label,hint,error,icon,suffix,size='md',value,defaultValue,placeholder,type='text',disabled=false,onChange,onFocus,onBlur,id,'aria-describedby':describedBy,trailing,className,style,...rest},ref){
   const [f,setF]=React.useState(false);const uid=React.useId();const fid=id||uid+'f',mid=uid+'m',sid=uid+'s';
   /* The label holds the label text only, so hint, error and suffix stay out of the field's name; they are its description. */
   const desc=[describedBy,suffix?sid:null,error||hint?mid:null].filter(Boolean).join(' ')||undefined;
+  /* `trailing` is for the library's own fields (DatePicker): a control at the end of the box, which keeps its own clicks. */
   const toField=e=>{const n=e.currentTarget.querySelector('input');if(e.target!==n){e.preventDefault();n.focus();}};
   const h=size==='sm'?32:size==='lg'?48:40;
   const bc=error?'var(--red-500)':f?'var(--blue-500)':'var(--line-field)';
@@ -16,6 +17,7 @@ export const Input=React.forwardRef(function Input({label,hint,error,icon,suffix
         onFocus={e=>{setF(true);onFocus&&onFocus(e);}} onBlur={e=>{setF(false);onBlur&&onBlur(e);}} {...rest}
         style={{flex:1,minWidth:0,height:'100%',border:0,outline:0,background:'transparent',font:'var(--fw-regular) 14px/1 var(--font-sans)',color:'var(--text-primary)',boxShadow:'none'}}/>
       {suffix&&<span id={sid} style={{font:'var(--fw-regular) 12px/1 var(--font-mono)',color:'var(--text-muted)'}}>{suffix}</span>}
+      {trailing&&<span onMouseDown={e=>e.stopPropagation()} style={{display:'inline-flex',flex:'none'}}>{trailing}</span>}
     </span>
     {(error||hint)&&<span id={mid} role={error?'alert':undefined} style={{font:'var(--fw-regular) 12px/1.4 var(--font-sans)',color:error?'var(--red-600)':'var(--text-muted)'}}>{error||hint}</span>}
   </div>;
