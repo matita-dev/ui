@@ -3,6 +3,7 @@ import * as C from './components.js';
 
 export { MatitaProvider, Scope, useMatita, withScope, MODES, GRIDS, HANDS } from './provider.jsx';
 export { DrawingMode, drawingModeContext, drawAnim } from './drawing.jsx';
+export { useToast } from './components/feedback/toastStore.js';
 export { Tweaks } from './tweaks.jsx';
 
 /* The design system's components, unchanged. Each also accepts `mode` (ink, pencil or blueprint) to render in its own mode. */
@@ -24,6 +25,7 @@ export const Tabs = withScope(C.Tabs);
 export const TabPanel = withScope(C.TabPanel);
 export const Breadcrumb = withScope(C.Breadcrumb);
 export const Pagination = withScope(C.Pagination);
+export const Nav = withScope(C.Nav);
 export const Menu = withScope(C.Menu);
 export const Stepper = withScope(C.Stepper);
 export const Collapsible = withScope(C.Collapsible);
@@ -36,6 +38,7 @@ export const EmptyState = withScope(C.EmptyState);
 export const Alert = withScope(C.Alert);
 export const Dialog = withScope(C.Dialog);
 export const Toast = withScope(C.Toast);
+export const ToastRegion = withScope(C.ToastRegion);
 export const Tooltip = withScope(C.Tooltip);
 export const Frame = withScope(C.Frame);
 export const GridRails = withScope(C.GridRails);

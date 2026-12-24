@@ -4,9 +4,16 @@ Changes to `@matita/ui`. While the package is on 0.x, a minor version adds compo
 
 ## Unreleased
 
-- **Added:** `Collapsible` (one section that opens and closes) and `Accordion` (a stack of them, one open at a time or several, with arrow, Home and End keys between the headers).
+- **Added:** `Collapsible` (one section that opens and closes) and `Accordion` (a stack of them, one open at a time or several, with arrow, Home and End keys between the headers, each in a heading of `headingLevel`, 3 by default).
+- **Added:** `Nav`, the navigation of a site or an app: a landmark with links or buttons, the current one filled and marked `aria-current="page"`. It is a list in a sidebar and a grid of two to four columns when it sits across the page. `renderLink` takes a router's link.
+- **Added:** `ToastRegion` and `useToast()`: `show({ tone, title, children, duration, action })` and `dismiss(id)` from any handler. Toasts stack (three at once, the rest wait), go away after 5 seconds, and the clock stops on hover, on focus and while the page is hidden.
+- **Added:** `Dialog` `description` (read with the title when it opens), `headingLevel`, `aria-label` and `aria-describedby`; `Table` `aria-label` and `aria-labelledby`; `countLabel` on a `Tabs` item, the unit of its count for screen readers; `Toast` passes other attributes to its root.
 - **Added:** a `Button` with `href` takes `target`, `rel`, `download` and the other link attributes in its types. With `target="_blank"` it gets `rel="noopener noreferrer"` unless you pass a `rel`, and tells a screen reader "(opens in a new tab)" (`newTabLabel` changes the words, `''` drops them). TypeScript now rejects `target`, `rel` and `download` without `href`.
 - **Added:** the rest of the built-in English can be replaced: `Pagination` `label`, `previousLabel`, `nextLabel`; `Tweaks` `labels`; `TitleBlock` `label`, `projectLabel`, `revisionsLabel`; `DraftProgress` `completeLabel`; `aria-label` on `NorthArrow` and `ScaleBar`. The defaults are unchanged.
+- **Changed:** a `Toast` with tone `danger` or `warning` is `role="alert"`, like `Alert` (it was always `role="status"`). Pass `role` to choose.
+- **Fixed:** `SkipLink` no longer changes the address, which broke apps that route by the hash.
+- **Fixed:** a `Table` that scrolls sideways can be scrolled with the keyboard in every browser: its box is a tab stop while it scrolls.
+- **Fixed:** the dismiss button of `Toast` is 44px on touch screens.
 - **Fixed:** the buttons of `Pagination` and `Menu` sent a surrounding form.
 - **Fixed:** a disabled `Button` link kept its `target`, `rel` and `download`.
 - **Fixed:** `Menu`, `Select`, `Pagination` and `Stepper` no longer log a `useLayoutEffect` warning when rendered on the server with React 18. The markup and the browser behaviour are unchanged.

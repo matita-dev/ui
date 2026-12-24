@@ -66,6 +66,34 @@
   .m-layout > .m-layout-body > .m-rule-h { display: block; }
 }
 
+/* Nav, by its own width. A sidebar column (under 17rem) keeps the list. Wider than that it sits across the page: two columns, four from 30rem. Horizontal is a row
+   that wraps, and the same grid when narrow. `compact` "list" and "grid" hold one shape. The grid's cells are always 44px high. */
+.m-nav[data-compact="auto"] { container-type: inline-size; width: 100%; }
+.m-nav-items { display: flex; flex-direction: column; gap: 4px; }
+.m-nav[data-orientation="horizontal"] > .m-nav-items { flex-direction: row; flex-wrap: wrap; }
+.m-nav[data-compact="grid"] > .m-nav-items { --m-nav-h: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 17rem) {
+  .m-nav[data-compact="auto"][data-orientation="vertical"] > .m-nav-items { --m-nav-h: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 30rem) {
+  .m-nav[data-compact="auto"][data-orientation="vertical"] > .m-nav-items { grid-template-columns: repeat(var(--m-nav-n, 4), minmax(0, 1fr)); }
+}
+@container (max-width: 29.99rem) {
+  .m-nav[data-compact="auto"][data-orientation="horizontal"] > .m-nav-items { --m-nav-h: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ToastRegion: a strip along the top or bottom edge. The padding is the gutter (and the phone's safe area) and leaves room for the drawn lines, so its
+   scroll box never cuts them. Only the toasts take the pointer; the page under the strip stays usable. */
+.m-toasts { position: fixed; left: 0; right: 0; z-index: var(--z-toast); display: flex; flex-direction: column; max-height: 100%; overflow-y: auto; pointer-events: none;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.m-toasts[data-side="top"] { top: 0; }
+.m-toasts[data-side="bottom"] { bottom: 0; }
+.m-toasts-live { display: flex; flex: none; flex-direction: column; gap: 12px; width: min(360px, 100%); }
+/* never display: none, even when empty: a live area that appears together with its text is often not read */
+.m-toasts-live:not(:empty) + .m-toasts-live:not(:empty) { margin-top: 12px; }
+.m-toast { pointer-events: auto; animation: m-toast-in var(--dur-base) var(--ease-draft); }
+@keyframes m-toast-in { from { opacity: 0; transform: translateY(8px); } }
+
 /* Skip link: out of sight until it takes focus, then top-left above everything. It is moved, not hidden, so it stays the first tab stop.
    The content a skip link lands on takes focus without a ring of its own (the focus is the jump, not a control). */
 .m-skip { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 10px 16px; background: var(--ink-1); color: var(--paper-0); border: var(--stroke-frame) solid var(--ink-1); border-radius: var(--radius-control); font: var(--fw-medium) 14px/1.25 var(--font-sans); text-decoration: none; transform: translateY(-300%); }

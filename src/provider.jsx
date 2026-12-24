@@ -1,5 +1,6 @@
 import React from 'react';
 import { DrawingMode } from './drawing.jsx';
+import { ToastCtx, createToastStore } from './components/feedback/toastStore.js';
 
 /* The look settings every component follows. There is one switch, `mode`: ink and blueprint are always clean, pencil is
    the hand-drawn one (as in the Drafting Grid Design System). `grid` adds the construction grid behind the page. */
@@ -19,6 +20,8 @@ export function MatitaProvider({ mode = 'ink', grid = 'none', hand, roughness = 
   const start = () => ({ mode: pick(mode, MODES, 'ink'), grid: pick(grid, GRIDS, 'none'), hand: HANDS.includes(hand) ? hand : null, roughness: clamp(roughness, 0, 1), lineWeight: clamp(lineWeight, 0.5, 3) });
   const [cfg, setCfg] = React.useState(start);
   const [key, setKey] = React.useState(0);
+  const outer = React.useContext(ToastCtx);
+  const [own] = React.useState(createToastStore);
   React.useEffect(() => { setCfg(start()); }, [mode, grid, hand, roughness, lineWeight]);
   const set = React.useCallback(patch => setCfg(c => ({ mode: pick(patch.mode ?? c.mode, MODES, c.mode), grid: pick(patch.grid ?? c.grid, GRIDS, c.grid), hand: HANDS.includes(patch.hand) ? patch.hand : c.hand, roughness: clamp(patch.roughness ?? c.roughness, 0, 1), lineWeight: clamp(patch.lineWeight ?? c.lineWeight, 0.5, 3) })), []);
   const redraw = React.useCallback(() => setKey(k => k + 1), []);
@@ -30,7 +33,7 @@ export function MatitaProvider({ mode = 'ink', grid = 'none', hand, roughness = 
   return (
     <Ctx.Provider value={value}>
       <DrawingMode mode={cfg.mode} drawKey={key} sketch={sketchy && cfg.mode !== 'pencil'} roughness={sketchy ? cfg.roughness : 0} lineWeight={cfg.lineWeight} animate={animate} drawOnMount={drawOnMount} lettering={lettering}
-        className={'m-root ' + className} data-grid={cfg.grid} style={{ ...weights, ...style }} {...rest}>{children}</DrawingMode>
+        className={'m-root ' + className} data-grid={cfg.grid} style={{ ...weights, ...style }} {...rest}><ToastCtx.Provider value={outer ?? own}>{children}</ToastCtx.Provider></DrawingMode>
     </Ctx.Provider>
   );
 }

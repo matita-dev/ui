@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Accordion, Collapsible, Pagination, TitleBlock, NorthArrow, ScaleBar, DraftProgress, Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
+import { Nav, ToastRegion, useToast, Accordion, Collapsible, Pagination, TitleBlock, NorthArrow, ScaleBar, DraftProgress, Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
 
 const btn = React.createRef<HTMLButtonElement>();
 const inp = React.createRef<HTMLInputElement>();
@@ -117,3 +117,26 @@ export const italian = (<>
 </>);
 // @ts-expect-error unknown word
 export const bad13 = <Tweaks labels={{ nope: 'x' }} />;
+
+type RouterLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: string };
+declare const RouterLink: (p: RouterLinkProps) => React.JSX.Element;
+export const navs = (<>
+  <Nav aria-label="Main" items={[{ id: 'a', label: 'A', href: '/a', icon: 'home', badge: 3 }, { label: 'B', disabled: true }]} value="a" onSelect={(id, e) => { e.preventDefault(); id.toUpperCase(); }} orientation="horizontal" compact="grid" mode="pencil" id="n" />
+  <Nav aria-labelledby="h" renderLink={({ href, ...p }, item) => <RouterLink to={href} title={item.id} {...p} />} />
+</>);
+// @ts-expect-error the landmark needs a name
+export const bad14 = <Nav items={[]} />;
+
+export const Toasts = () => {
+  const { show, dismiss } = useToast();
+  const id: string = show({ tone: 'danger', title: 'T', children: 'c', duration: 0, action: close => <Button onClick={close}>Undo</Button> });
+  show({ title: 'T', action: <Button>Ok</Button> });
+  return <><Button onClick={() => dismiss(id)}>x</Button><ToastRegion position="top" max={2} label="Avvisi" dismissLabel="Chiudi" /><Toast role="note" id="t" /></>;
+};
+// @ts-expect-error unknown corner
+export const bad15 = <ToastRegion position="middle" />;
+export const a11y = (<>
+  <Dialog title="T" headingLevel={2} description="d" aria-describedby="x" /><Dialog aria-label="n" />
+  <Table aria-label="Sheets" /><Tabs items={[{ id: 'a', label: 'A', count: 3, countLabel: 'dishes' }]} />
+  <Accordion headingLevel={2} items={[]} />
+</>);

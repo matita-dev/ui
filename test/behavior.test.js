@@ -906,7 +906,7 @@ test('Breadcrumb label, Tabs count colour, Toast dismiss size', async () => {
   const spans = [...box.querySelectorAll('[role=tab] span')].map(s => s.style.color);
   assert.deepEqual(spans, ['inherit', 'inherit', 'var(--ink-3)', 'var(--ink-3)']);
   const x = $(box, 'button[aria-label=Dismiss]');
-  assert.equal(x.style.width, '24px'); assert.equal(x.style.height, '24px');
+  assert.equal(x.style.width, 'var(--m-hit,24px)'); assert.equal(x.style.height, 'var(--m-hit,24px)'); // 24px, 44px on touch
 });
 
 test('Button link: a new tab gets a safe rel and says so; a rel of yours is kept; a disabled link drops them', async () => {
@@ -1023,4 +1023,166 @@ test('Accordion: arrows skip controls and accordions inside a section; many sect
   await key(by('inner'), 'End'); assert.equal(document.activeElement, by('inner'));
   const many = await mount(h(ui.Accordion, { items: Array.from({ length: 7 }, (_, i) => ({ title: 'T' + i, content: 'c' })) }));
   assert.equal(many.box.querySelectorAll('[role=region],[aria-labelledby]').length, 0);
+});
+
+test('Dialog: heading level, description and name', async () => {
+  const { box } = await mount(h('div', null, h(ui.Dialog, { inline: true, title: 'T', headingLevel: 2, description: 'What it does.', 'aria-describedby': 'more' }, 'body'), h(ui.Dialog, { inline: true, 'aria-label': 'Named' }, 'x'), h(ui.Dialog, { inline: true, title: 'U' })));
+  const [a, b, c] = box.querySelectorAll('[role=dialog]');
+  assert.equal(document.getElementById(a.getAttribute('aria-labelledby')).tagName, 'H2');
+  const [first, second] = a.getAttribute('aria-describedby').split(' ');
+  assert.equal(document.getElementById(first).textContent, 'What it does.'); assert.equal(second, 'more');
+  assert.equal(b.getAttribute('aria-label'), 'Named'); assert.equal(b.getAttribute('aria-labelledby'), null);
+  assert.equal($(c, 'h3').textContent, 'U'); assert.equal(c.getAttribute('aria-describedby'), null);
+});
+
+test('SkipLink: the address stays, a click that opens a new tab is left alone', async () => {
+  const { box } = await mount(h('div', null, h(ui.SkipLink, { href: '#skip-here' }), h('main', { id: 'skip-here' }, 'x')));
+  const go = async init => { const e = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...init }); await act(async () => { $(box, 'a').dispatchEvent(e); }); return e; };
+  const before = window.location.href;
+  document.activeElement.blur();
+  const other = e => e.preventDefault(); document.addEventListener('click', other); // jsdom would follow the link
+  try { await go({ ctrlKey: true }); assert.notEqual(document.activeElement.id, 'skip-here'); } finally { document.removeEventListener('click', other); }
+  assert.ok((await go()).defaultPrevented); assert.equal(document.activeElement.id, 'skip-here'); assert.equal(window.location.href, before);
+});
+
+test('Table: the box is a named tab stop only while the table is wider than it', async () => {
+  const P = window.HTMLElement.prototype, was = { c: Object.getOwnPropertyDescriptor(window.Element.prototype, 'clientWidth'), o: Object.getOwnPropertyDescriptor(P, 'offsetWidth') };
+  let wide = 640;
+  Object.defineProperty(window.Element.prototype, 'clientWidth', { configurable: true, get() { return 300; } });
+  Object.defineProperty(P, 'offsetWidth', { configurable: true, get() { return this.tagName === 'TABLE' ? wide : 300; } });
+  try {
+    const p = { columns: [{ key: 'a', label: 'A' }], rows: [{ id: 1, a: 1 }] };
+    const box = async q => (await mount(h(ui.Table, { ...p, ...q }))).box.firstChild;
+    const cap = await box({ caption: 'Sheets' });
+    assert.equal(cap.tabIndex, 0); assert.equal(cap.getAttribute('role'), 'region'); assert.equal(document.getElementById(cap.getAttribute('aria-labelledby')).textContent, 'Sheets');
+    const lab = await box({ 'aria-label': 'Rooms' });
+    assert.equal(lab.getAttribute('aria-label'), 'Rooms'); assert.equal($(lab, 'table').getAttribute('aria-label'), 'Rooms');
+    const bare = await box({}); assert.equal(bare.tabIndex, 0); assert.equal(bare.getAttribute('role'), null);
+    wide = 300; const fits = await box({ caption: 'Sheets' }); assert.equal(fits.hasAttribute('tabindex'), false); assert.equal(fits.getAttribute('role'), null);
+  } finally { for (const [o, k, d] of [[window.Element.prototype, 'clientWidth', was.c], [P, 'offsetWidth', was.o]]) if (d) Object.defineProperty(o, k, d); else delete o[k]; }
+});
+
+test('Tabs countLabel is said and not shown; Accordion headers are headings', async () => {
+  const { box } = await mount(h('div', null, h(ui.Tabs, { items: [{ id: 'a', label: 'Mains', count: 3, countLabel: 'dishes' }] }), h(ui.Accordion, { headingLevel: 2, items: [{ title: 'A', content: 'x' }] }), h(ui.Accordion, { items: [{ title: 'B', content: 'x' }] })));
+  assert.equal($(box, '[role=tab]').textContent, 'Mains3 dishes');
+  assert.equal($(box, '[role=tab] span span').style.position, 'absolute');
+  assert.equal($(box, 'h2 > button[aria-expanded]').textContent, 'A'); assert.equal($(box, 'h3 > button[aria-expanded]').textContent, 'B');
+});
+
+test('Toast: role follows the tone, can be replaced, other attributes pass through', async () => {
+  const { box } = await mount(h('div', null, ...['info', 'success', 'warning', 'danger'].map(tone => h(ui.Toast, { key: tone, tone }, 'x')), h(ui.Toast, { tone: 'danger', role: 'note', id: 'tt', 'data-x': 1 }, 'x')));
+  assert.deepEqual([...box.querySelectorAll('[data-pencil=box]')].map(n => n.getAttribute('role')), ['status', 'status', 'alert', 'alert', 'note']);
+  assert.equal($(box, '#tt').dataset.x, '1');
+});
+
+/* A page with a region and a button before it; `api` is what useToast() returned. */
+async function toastPage(props = {}) {
+  const page = {};
+  const Grab = () => { const a = ui.useToast(); assert.ok(!page.api || page.api === a, 'the same object on every render'); page.api = a; return null; };
+  const el = n => h(ui.MatitaProvider, null, h(Grab), h('button', { id: 'before', 'data-n': n }, 'b'), h(ui.ToastRegion, props));
+  const { box, root } = await mount(el(0));
+  page.region = $(box, '.m-toasts'); page.box = box;
+  page.rerender = () => act(async () => root.render(el(1)));
+  page.show = async t => { let id; await act(async () => { id = page.api.show(t); }); return id; };
+  page.titles = () => [...box.querySelectorAll('.m-toast')].map(n => n.textContent);
+  page.close = () => act(async () => root.unmount());
+  return page;
+}
+
+test('ToastRegion: live areas are there before the first toast, tone picks one, the toasts carry no live role, focus stays', async () => {
+  const p = await toastPage(), [loud, calm] = p.region.children;
+  assert.equal(loud.getAttribute('aria-live'), 'assertive'); assert.equal(calm.getAttribute('aria-live'), 'polite'); assert.equal(p.region.getAttribute('role'), null);
+  $(p.box, '#before').focus();
+  for (const tone of ['info', 'danger', 'warning']) await p.show({ tone, title: tone });
+  assert.deepEqual([...loud.children].map(n => n.textContent), ['danger', 'warning']); assert.deepEqual([...calm.children].map(n => n.textContent), ['info']);
+  assert.equal(p.region.querySelectorAll('[role=status],[role=alert]').length, 0);
+  assert.equal(p.region.getAttribute('role'), 'region'); assert.equal(p.region.getAttribute('aria-label'), 'Notifications');
+  assert.equal(document.activeElement.id, 'before');
+  await p.rerender(); assert.equal(p.titles().length, 3);
+  await p.close();
+});
+
+test('ToastRegion: goes after its time, waits under the pointer, with focus and while the page is hidden; 0 stays', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const tick = ms => act(async () => t.mock.timers.tick(ms));
+  const p = await toastPage(), over = (type, el) => act(async () => el.dispatchEvent(new window.MouseEvent(type, { bubbles: true, relatedTarget: document.body })));
+  await p.show({ title: 'five' }); await p.show({ title: 'stays', duration: 0 }); await p.show({ title: 'two', duration: 2000 });
+  await tick(1999); assert.deepEqual(p.titles(), ['five', 'stays', 'two']);
+  await tick(1); assert.deepEqual(p.titles(), ['five', 'stays']);
+  const five = p.region.querySelector('.m-toast');
+  await over('mouseover', five); await tick(60000); assert.equal(p.titles().length, 2, 'hover');
+  await over('mouseout', five); await tick(1000);
+  await act(async () => $(five, 'button').focus()); await tick(60000); assert.equal(p.titles().length, 2, 'focus');
+  await act(async () => $(p.box, '#before').focus()); await tick(1000);
+  let hidden = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  const flip = () => act(async () => document.dispatchEvent(new window.Event('visibilitychange')));
+  await flip(); await tick(60000); assert.equal(p.titles().length, 2, 'hidden page');
+  hidden = false; await flip(); delete document.hidden;
+  await tick(999); assert.equal(p.titles().length, 2); await tick(1); assert.deepEqual(p.titles(), ['stays'], 'only the time that was left');
+  await tick(600000); assert.deepEqual(p.titles(), ['stays']);
+  await p.close();
+});
+
+test('ToastRegion: max, the rest wait with their time whole; dismiss by id, button and action', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const p = await toastPage({ max: 2, dismissLabel: 'Chiudi', label: 'Avvisi' }); let done = 0;
+  const a = await p.show({ title: 'a', duration: 0 });
+  await p.show({ title: 'b', duration: 0, action: dismiss => h('button', { id: 'act', onClick: () => { done++; dismiss(); } }, 'Undo') }); await p.show({ title: 'c', duration: 1000 });
+  await act(async () => t.mock.timers.tick(5000));
+  assert.deepEqual(p.titles(), ['a', 'bUndo']);
+  await act(async () => { p.api.dismiss(a); p.api.dismiss('nope'); }); assert.deepEqual(p.titles(), ['bUndo', 'c']);
+  await act(async () => t.mock.timers.tick(999)); assert.equal(p.titles().length, 2);
+  await click($(p.box, '#act')); assert.equal(done, 1); assert.deepEqual(p.titles(), ['c']);
+  await click($(p.box, 'button[aria-label=Chiudi]')); assert.deepEqual(p.titles(), []);
+  await p.close();
+});
+
+test('ToastRegion: Escape dismisses the toast with focus; focus goes to the next toast, then back; the clock runs again', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const p = await toastPage(); $(p.box, '#before').focus();
+  await p.show({ title: 'a', duration: 0 }); await p.show({ title: 'b', duration: 0 });
+  const [x] = p.region.querySelectorAll('button'); await act(async () => x.focus());
+  await key(x, 'Escape'); assert.deepEqual(p.titles(), ['b']); assert.ok(p.region.contains(document.activeElement));
+  await click(document.activeElement); assert.deepEqual(p.titles(), []); assert.equal(document.activeElement.id, 'before');
+  await p.show({ title: 'c', duration: 100 }); await act(async () => t.mock.timers.tick(100)); assert.deepEqual(p.titles(), []);
+  await p.close();
+});
+
+test('useToast: a nested provider uses the outer region; without a provider it says what is missing', async t => {
+  let api; const Grab = () => { api = ui.useToast(); return null; };
+  const { box } = await mount(h(ui.MatitaProvider, null, h(ui.ToastRegion), h(ui.MatitaProvider, { mode: 'pencil' }, h(Grab))));
+  await act(async () => { api.show({ title: 'inner', duration: 0 }); });
+  assert.equal(box.querySelectorAll('.m-toast').length, 1);
+  t.mock.method(console, 'error', () => {});
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  assert.throws(() => renderToStaticMarkup(h(Grab)), /MatitaProvider/);
+});
+
+test('Nav: landmark, links and buttons, one current item, selecting', async () => {
+  const got = [], ref = React.createRef();
+  const items = [{ id: 'a', label: 'Plans', href: '#a', icon: 'home' }, { id: 'b', label: 'Notes', badge: 4 }, { id: 'c', label: 'Off', href: '#c', disabled: true }, { id: 'd', label: 'Off too', disabled: true }];
+  const { box } = await mount(h(ui.Nav, { ref, 'aria-label': 'Main', items, defaultValue: 'a', onSelect: (id, e) => { e.preventDefault(); got.push(id); }, className: 'x', 'data-k': 1 }));
+  const nav = $(box, 'nav'); assert.equal(ref.current, nav); assert.equal(nav.getAttribute('aria-label'), 'Main'); assert.equal(nav.className, 'm-nav x'); assert.equal(nav.dataset.k, '1');
+  const it = [...box.querySelectorAll('.m-nav-item')], cur = () => it.map(n => n.getAttribute('aria-current'));
+  assert.deepEqual(it.map(n => n.tagName), ['A', 'BUTTON', 'A', 'BUTTON']); assert.equal(it[1].type, 'button');
+  assert.deepEqual(cur(), ['page', null, null, null]); assert.equal(it[0].dataset.pencil, 'shade');
+  assert.equal(it[2].getAttribute('href'), null); assert.equal(it[2].getAttribute('aria-disabled'), 'true'); assert.ok(it[3].disabled);
+  await click(it[1]); await click(it[2]); await click(it[3]); assert.deepEqual(got, ['b']); assert.deepEqual(cur(), [null, 'page', null, null]);
+  const stop = e => e.preventDefault(); document.addEventListener('click', stop);
+  await act(async () => { it[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })); }); document.removeEventListener('click', stop);
+  assert.deepEqual(got, ['b'], 'a click for a new tab does not select');
+  for (const k of ['Home', 'End', 'ArrowDown']) { const e = new window.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); it[0].dispatchEvent(e); assert.ok(!e.defaultPrevented, k); }
+  const c = await mount(h(ui.Nav, { 'aria-label': 'n', items, value: 'a', onSelect: (id, e) => e.preventDefault() })); await click(c.box.querySelectorAll('.m-nav-item')[1]);
+  assert.equal($(c.box, '[aria-current]').textContent, 'Plans', 'controlled');
+});
+
+test('Nav: router link slot, shapes and modes', async t => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const Link = ({ to, ...p }) => h('a', { ...p, href: to, 'data-router': '' });
+  const { box } = await mount(h(ui.Nav, { 'aria-label': 'n', orientation: 'horizontal', compact: 'grid', value: 'a', items: [{ id: 'a', label: 'A', href: '/a' }, { id: 'b', label: 'B' }], renderLink: ({ href, ...p }, item) => h(Link, { to: href, title: item.id, ...p }) }));
+  const a = $(box, 'a[data-router]'); assert.equal(a.getAttribute('href'), '/a'); assert.equal(a.title, 'a'); assert.equal(a.getAttribute('aria-current'), 'page'); assert.equal(box.querySelectorAll('[data-router]').length, 1);
+  assert.equal($(box, 'nav').dataset.compact, 'grid'); assert.equal($(box, 'nav').dataset.orientation, 'horizontal');
+  for (const mode of ui.MODES) { const m = await mount(h(ui.Nav, { 'aria-label': 'n', mode, items: [{ label: 'A' }] })); assert.ok($(m.box, `[data-mode=${mode}] nav`)); }
+  assert.equal(logged.mock.callCount(), 0);
+  const css = readFileSync('dist/ui.css', 'utf8'); assert.ok(css.includes('@container (min-width: 17rem)') && css.includes('.m-nav[data-compact="auto"] { container-type: inline-size'));
 });
