@@ -381,7 +381,7 @@ export const SegmentedControl: React.ForwardRefExoticComponent<WithMode<Native<H
 
 /* ---- Navigation ---- */
 
-export interface TabItem { id: string; label: React.ReactNode; count?: number }
+export interface TabItem { id: string; label: React.ReactNode; count?: number; /** What the count counts, for screen readers only: 'dishes' makes the tab "Mains 3 dishes". */ countLabel?: string }
 export interface TabsOwn extends Base<HTMLDivElement> {
   items?: Array<string | TabItem>;
   value?: string;
@@ -430,6 +430,37 @@ export interface PaginationOwn extends Base<HTMLElement> {
 }
 export const Pagination: React.ForwardRefExoticComponent<WithMode<PaginationOwn>>;
 
+export interface NavItem {
+  /** Without one the item is identified by its index, as a string. */
+  id?: string;
+  label: React.ReactNode;
+  /** Icon name from @matita/icons. */
+  icon?: string;
+  /** With `href` the item is a link, without it a button. */
+  href?: string;
+  /** A short count or mark after the label. */
+  badge?: React.ReactNode;
+  disabled?: boolean;
+}
+/** What `renderLink` gets: spread it on your router's link. */
+export type NavLinkProps = Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'style' | 'aria-current' | 'onClick' | 'onMouseEnter' | 'onMouseLeave' | 'children'> & { href: string };
+export interface NavOwn extends Omit<Base<HTMLElement>, 'children'> {
+  items?: NavItem[];
+  /** Id of the current item. */
+  value?: string | null;
+  defaultValue?: string;
+  /** Runs on a plain click, before the browser follows the link; `event.preventDefault()` stops it. */
+  onSelect?: (id: string, event: React.MouseEvent<HTMLElement>) => void;
+  /** Default 'vertical'. */
+  orientation?: 'vertical' | 'horizontal';
+  /** 'auto' (default) follows the nav's own width: vertical is a list under 17rem and a grid when wider (2 columns, up to 4 from 30rem); horizontal is a row and a 2 column grid under 30rem. 'list' and 'grid' hold one shape. */
+  compact?: 'auto' | 'grid' | 'list';
+  /** Render an item that has `href` with your router's link: `({ href, ...props }) => <Link to={href} {...props} />`. */
+  renderLink?: (props: NavLinkProps, item: NavItem) => React.ReactElement;
+}
+/** Navigation of a site or an app. The landmark needs a name: `aria-label` or `aria-labelledby`. */
+export const Nav: React.ForwardRefExoticComponent<WithMode<Native<HTMLElement, NavOwn> & ({ 'aria-label': string } | { 'aria-labelledby': string })>>;
+
 export type MenuItem =
   | { divider: true }
   | { heading: React.ReactNode }
@@ -472,6 +503,8 @@ export const Collapsible: React.ForwardRefExoticComponent<WithMode<Native<HTMLDi
 export interface AccordionItem { id?: string; title: React.ReactNode; content: React.ReactNode; disabled?: boolean }
 export interface AccordionBase extends Omit<Base<HTMLDivElement>, 'children'> {
   items?: AccordionItem[];
+  /** Level of the heading around each header, 1 to 6. Default 3. */
+  headingLevel?: number;
 }
 export type AccordionOwn =
   | (AccordionBase & { type?: 'single'; value?: string | null; defaultValue?: string | null; onChange?: (id: string | null) => void;
@@ -506,6 +539,9 @@ export interface TableOwn<Row = any> extends Base<HTMLTableElement> {
   onRowClick?: (row: Row) => void;
   footer?: React.ReactNode[][];
   caption?: React.ReactNode;
+  /** Name of the table when it has no caption. When the table scrolls sideways, the scrolling box is a tab stop with the same name. */
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }
 export const Table: React.ForwardRefExoticComponent<WithMode<TableOwn>>;
 
@@ -517,6 +553,14 @@ export interface DialogOwn extends Base<HTMLDivElement> {
   onClose?: () => void;
   eyebrow?: React.ReactNode;
   title?: React.ReactNode;
+  /** Level of the title's heading, 1 to 6. Default 3. */
+  headingLevel?: number;
+  /** One line under the title, read by a screen reader together with it when the dialog opens. */
+  description?: React.ReactNode;
+  /** Name of a dialog without a title. */
+  'aria-label'?: string;
+  /** Id of your own describing element, instead of `description`. */
+  'aria-describedby'?: string;
   footer?: React.ReactNode;
   width?: number | string;
   /** Render the panel in place, without the page overlay. */
@@ -545,6 +589,7 @@ export interface AlertOwn extends Base<HTMLDivElement> {
 export const Alert: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, AlertOwn>>>;
 
 export interface ToastOwn extends Base<HTMLDivElement> {
+  /** Default 'info'. danger and warning are role="alert", the others role="status". */
   tone?: 'info' | 'success' | 'warning' | 'danger';
   title?: React.ReactNode;
   action?: React.ReactNode;
@@ -552,7 +597,38 @@ export interface ToastOwn extends Base<HTMLDivElement> {
   /** Accessible name of the dismiss button. Default 'Dismiss'. */
   dismissLabel?: string;
 }
-export const Toast: React.ForwardRefExoticComponent<WithMode<ToastOwn>>;
+export const Toast: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, ToastOwn>>>;
+
+export interface ToastOptions {
+  /** Default 'info'. danger and warning are read at once, the others when the screen reader pauses. */
+  tone?: 'info' | 'success' | 'warning' | 'danger';
+  title?: React.ReactNode;
+  children?: React.ReactNode;
+  /** Milliseconds on screen. Default 5000; 0 keeps it until it is dismissed. The clock stops under the pointer, with focus inside, and while the page is hidden. */
+  duration?: number;
+  /** A control in the toast. A function gets `dismiss` for this toast. */
+  action?: React.ReactNode | ((dismiss: () => void) => React.ReactNode);
+}
+export interface ToastApi {
+  /** Show a toast; returns its id. */
+  show(toast: ToastOptions): string;
+  dismiss(id: string): void;
+}
+/** Show toasts from code. Needs a MatitaProvider above it, with one ToastRegion inside it. */
+export function useToast(): ToastApi;
+
+export interface ToastRegionOwn extends Omit<Base<HTMLDivElement>, 'children'> {
+  /** Default 'bottom-right'. */
+  position?: 'top' | 'top-left' | 'top-right' | 'bottom' | 'bottom-left' | 'bottom-right';
+  /** How many are on screen at once; the others wait their turn. Default 3. */
+  max?: number;
+  /** Name of the region. Default 'Notifications'. */
+  label?: string;
+  /** Accessible name of the dismiss buttons. Default 'Dismiss'. */
+  dismissLabel?: string;
+}
+/** Where the toasts of `useToast()` appear. Put one inside MatitaProvider. */
+export const ToastRegion: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, ToastRegionOwn>>>;
 
 export interface TooltipOwn { content?: React.ReactNode; side?: 'top' | 'bottom'; open?: boolean; className?: string; ref?: React.Ref<HTMLSpanElement>; children?: React.ReactNode }
 export const Tooltip: React.ForwardRefExoticComponent<WithMode<TooltipOwn>>;

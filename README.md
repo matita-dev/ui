@@ -1,6 +1,6 @@
 # Matita UI
 
-Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 52 components, three modes (ink, pencil, blueprint), responsive from 320px up.
+Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 54 components, three modes (ink, pencil, blueprint), responsive from 320px up.
 
 Part of [Matita](https://matita.dev), next to [`@matita/icons`](https://github.com/matita-dev/icons).
 
@@ -46,9 +46,9 @@ const { mode, set } = useMatita();
 
 - **Core:** Button, IconButton, Badge, Tag, Card, Icon, Divider, PageHeader
 - **Forms:** Input, Textarea, Select, Checkbox, Radio, Switch, SegmentedControl
-- **Navigation:** Tabs, TabPanel, Breadcrumb, Pagination, Menu, Stepper
+- **Navigation:** Nav, Tabs, TabPanel, Breadcrumb, Pagination, Menu, Stepper
 - **Disclosure:** Collapsible, Accordion
-- **Data and feedback:** Table, Stat, List, ListItem, EmptyState, Alert, Dialog, Toast, Tooltip
+- **Data and feedback:** Table, Stat, List, ListItem, EmptyState, Alert, Dialog, Toast, ToastRegion (with `useToast`), Tooltip
 - **Accessibility:** SkipLink, VisuallyHidden
 - **Layout:** Layout, Stack, Row, Column
 - **Drafting:** Frame, GridRails, CornerMarks, Hatch, SectionLabel, Dimension, Callout, Sheet, TitleBlock, ViewTitle, ScaleBar, NorthArrow, LevelMarker, DraftProgress
@@ -58,7 +58,7 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 ## Layout
 
 ```jsx
-<Layout header={<Nav />} sidebar={<Menu items={items} />}>
+<Layout header={<Logo />} sidebar={<Nav aria-label="Main" items={pages} value={page} />}>
   <Row collapse>
     <Column span={8}><Card title="Plan" /></Column>
     <Column span={4}>
@@ -72,6 +72,17 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 ```
 
 `gap` takes a step of the spacing scale (0 to 11) or a CSS length. `divided` draws a line between children, by hand in pencil mode. `Stack` also takes `orientation="horizontal"`, `reverse` and `wrap`.
+
+## Navigation
+
+```jsx
+<Nav aria-label="Main" value="plans" items={[
+  { id: 'plans', label: 'Plans', icon: 'home', href: '/plans' },
+  { id: 'notes', label: 'Notes', icon: 'pencil', href: '/notes', badge: 4 },
+]} renderLink={({ href, ...props }) => <Link to={href} {...props} />} />
+```
+
+`Nav` is a landmark with links (or buttons, for items without `href`); the current one is filled and has `aria-current="page"`. It follows its own width: a list in a sidebar, a grid of two to four columns when it sits across the page, as `Layout` puts it on a phone. `orientation="horizontal"` is a row, and `compact="list"` or `"grid"` holds one shape. `renderLink` is optional, for a router's link.
 
 ## Links that open a new tab
 
@@ -87,7 +98,7 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 ]} />
 ```
 
-`Accordion` keeps one section open; `type="multiple"` lets any number be, and `collapsible={false}` always keeps one. Arrow keys, Home and End move between its headers.
+`Accordion` keeps one section open; `type="multiple"` lets any number be, and `collapsible={false}` always keeps one. Arrow keys, Home and End move between its headers, which are headings of `headingLevel` (3 unless you set it).
 
 ## Forms
 
@@ -118,6 +129,19 @@ function SaveError() {
 }
 ```
 
+To show a message from code, put one `<ToastRegion />` inside `MatitaProvider` and call `useToast()`:
+
+```jsx
+const { show } = useToast();
+const remove = sheet => {
+  hide(sheet);
+  show({ tone: 'success', title: 'Sheet removed', duration: 10000,
+    action: dismiss => <Button size="sm" onClick={() => { restore(sheet); dismiss(); }}>Undo</Button> });
+};
+```
+
+A toast stays 5 seconds; `duration: 0` keeps it until it is dismissed, which suits errors and anything people have to act on. The clock stops under the pointer, while focus is inside and while the page is hidden. Three show at once (`max`) and the rest wait. Escape dismisses the toast that has focus, and focus goes to the next toast or back to where it was.
+
 ## Other languages
 
 These words the components say by themselves have English defaults you can replace:
@@ -127,6 +151,7 @@ These words the components say by themselves have English defaults you can repla
 | `Alert` | `variantLabel`, `dismissLabel` | the variant ("Error"), "Dismiss" |
 | `Dialog` | `closeLabel` | "Close" |
 | `Toast` | `dismissLabel` | "Dismiss" |
+| `ToastRegion` | `label`, `dismissLabel` | "Notifications", "Dismiss" |
 | `Tag` | `removeLabel` | "Remove" |
 | `Stat` | `trendLabel` | "Up", "Down", "No change" |
 | `Select` | `placeholder` | "Select…" |
@@ -141,7 +166,7 @@ These words the components say by themselves have English defaults you can repla
 
 ## Responsive
 
-Components shrink to fit their container and never overflow it. A `Row` wraps (or, with `collapse`, becomes a stack) and a `Layout` moves its sidebar above the content by their own width, not the screen's. Tables scroll sideways inside their own wrapper, tabs scroll with a fade at the cut edge (or go to more lines with `wrap`), pagination drops page numbers to keep one row, a stepper turns vertical when it runs out of room, and menus and select lists open toward the side that has space. On touch screens, hit areas grow to 44px.
+Components shrink to fit their container and never overflow it. A `Row` wraps (or, with `collapse`, becomes a stack) and a `Layout` moves its sidebar above the content by their own width, not the screen's. Tables scroll sideways inside their own wrapper (a tab stop then, named by the table's `caption` or `aria-label`), tabs scroll with a fade at the cut edge (or go to more lines with `wrap`), pagination drops page numbers to keep one row, a stepper turns vertical when it runs out of room, and menus and select lists open toward the side that has space. On touch screens, hit areas grow to 44px.
 
 ## Notes
 

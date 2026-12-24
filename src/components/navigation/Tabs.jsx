@@ -1,5 +1,6 @@
 import React from 'react';
 import { tabId, panelId } from './TabPanel.jsx';
+import { VisuallyHidden } from '../a11y/VisuallyHidden.jsx';
 import { useRowFit } from './useRowFit.js';
 const fade=e=>'linear-gradient(to right,'+(e.l?'transparent 0,#000 32px':'#000 0')+','+(e.r?'#000 calc(100% - 32px),transparent 100%':'#000 100%')+')';
 export const Tabs=React.forwardRef(function Tabs({items=[],value,defaultValue,onChange,variant='underline',numbered=false,wrap=false,id:base,className,style,...rest},ref){
@@ -21,7 +22,7 @@ export const Tabs=React.forwardRef(function Tabs({items=[],value,defaultValue,on
         flex:'none',whiteSpace:'nowrap',font:'var(--fw-medium) clamp(12.5px,3.6vw,14px)/1 var(--font-sans)',cursor:'pointer',transition:'color var(--dur-fast)'}}>
         {numbered&&<span style={{font:'var(--fw-medium) 11px/1 var(--font-mono)',color:seg&&on?'inherit':on?'var(--blue-500)':'var(--ink-3)'}}>{String(i+1).padStart(2,'0')}</span>}
         {lab}
-        {it.count!=null&&<span style={{font:'var(--fw-regular) 11px/1 var(--font-mono)',color:seg&&on?'inherit':'var(--ink-3)'}}>{it.count}</span>}
+        {it.count!=null&&<span style={{font:'var(--fw-regular) 11px/1 var(--font-mono)',color:seg&&on?'inherit':'var(--ink-3)'}}>{it.count}{it.countLabel&&<VisuallyHidden>{' '}{it.countLabel}</VisuallyHidden>}</span>}
       </button>;})}
   </div>;
 });

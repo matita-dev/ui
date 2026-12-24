@@ -19,16 +19,16 @@ const CASES = {
   Divider: h(ui.Divider), DraftProgress: h(ui.DraftProgress), DrawingMode: h(ui.DrawingMode, { mode: 'pencil' }, 'a'), EmptyState: h(ui.EmptyState, { title: 't' }, 'a'), Frame: h(ui.Frame, null, 'a'),
   GridRails: h(ui.GridRails, null, 'a'), Hatch: h(ui.Hatch), Icon: h(ui.Icon, { name: 'check' }), IconButton: h(ui.IconButton, { icon: 'check', label: 'l' }),
   Input: h(ui.Input, { label: 'l', hint: 'h' }), Layout: h(ui.Layout, { header: 'h', sidebar: 's', footer: 'f' }, 'a'), LevelMarker: h(ui.LevelMarker), List: h(ui.List, null, h(ui.ListItem, null, 'a')),
-  ListItem: h(ui.ListItem, null, 'a'), MatitaProvider: h(ui.MatitaProvider, { grid: 'dots', hand: 'sketchy' }, 'a'), Menu: h(ui.Menu, { items, open: true, trigger: h('button', null, 'm') }), NorthArrow: h(ui.NorthArrow),
+  ListItem: h(ui.ListItem, null, 'a'), MatitaProvider: h(ui.MatitaProvider, { grid: 'dots', hand: 'sketchy' }, 'a'), Menu: h(ui.Menu, { items, open: true, trigger: h('button', null, 'm') }), Nav: h(ui.Nav, { 'aria-label': 'n', defaultValue: 'a', items: [{ id: 'a', label: 'A', href: '/a', icon: 'home' }, { id: 'b', label: 'B' }] }), NorthArrow: h(ui.NorthArrow),
   PageHeader: h(ui.PageHeader, { title: 't' }), Pagination: h(ui.Pagination, { count: 12 }), PencilMode: h(ui.PencilMode, null, 'a'), Radio: h(ui.Radio, { options: ['a', 'b'], defaultValue: 'a', 'aria-label': 'r' }),
   Row: h(ui.Row, { collapse: true, divided: true }, h('i', null, 'a'), h('i', null, 'b')), ScaleBar: h(ui.ScaleBar), Scope: h(ui.Scope, { mode: 'pencil' }, 'a'), SectionLabel: h(ui.SectionLabel, null, 'a'),
   SegmentedControl: h(ui.SegmentedControl, { options: ['a', 'b'], defaultValue: 'a', 'aria-label': 's' }), Select: h(ui.Select, { label: 'l', options: ['a', 'b'] }), Sheet: h(ui.Sheet, null, 'a'),
   SkipLink: h(ui.SkipLink), Stack: h(ui.Stack, null, 'a'), Stat: h(ui.Stat, { value: 1, label: 'a' }), Stepper: h(ui.Stepper, { steps, current: 1 }), Switch: h(ui.Switch, { label: 'a' }),
   Table: h(ui.Table, { columns: [{ key: 'a', label: 'A' }], rows: [{ id: 1, a: 1 }] }), TabPanel: h(ui.TabPanel, { tabs: 't', for: 'a' }, 'a'), Tabs: h(ui.Tabs, { items: ['a', 'b'] }), Tag: h(ui.Tag, { onRemove() {} }, 'a'),
-  Textarea: h(ui.Textarea, { label: 'l', autoSize: true }), TitleBlock: h(ui.TitleBlock), Toast: h(ui.Toast, { title: 't', onClose() {} }, 'a'), Tooltip: h(ui.Tooltip, { content: 'c' }, h('button', null, 'x')),
+  Textarea: h(ui.Textarea, { label: 'l', autoSize: true }), TitleBlock: h(ui.TitleBlock), Toast: h(ui.Toast, { title: 't', onClose() {} }, 'a'), ToastRegion: h(ui.ToastRegion), Tooltip: h(ui.Tooltip, { content: 'c' }, h('button', null, 'x')),
   Tweaks: h(ui.Tweaks), ViewTitle: h(ui.ViewTitle), VisuallyHidden: h(ui.VisuallyHidden, null, 'a'),
 };
-const NOT_COMPONENTS = ['drawAnim', 'drawingModeContext', 'useMatita', 'withScope', 'MODES', 'GRIDS', 'HANDS'];
+const NOT_COMPONENTS = ['drawAnim', 'drawingModeContext', 'useMatita', 'useToast', 'withScope', 'MODES', 'GRIDS', 'HANDS'];
 
 test('server render: every exported component has a case here', () => {
   assert.deepEqual(Object.keys(CASES).sort(), Object.keys(ui).filter(n => !NOT_COMPONENTS.includes(n)).sort());
