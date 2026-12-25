@@ -379,6 +379,76 @@ export interface SegmentedControlOwn extends Omit<Base<HTMLDivElement>, 'childre
 /** One choice out of a few (a radiogroup). Name it with `aria-label` or `aria-labelledby`. Arrows move and select. For switching panels use Tabs. */
 export const SegmentedControl: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, SegmentedControlOwn>>>;
 
+/** What Calendar and DatePicker share. Dates are ISO strings, 'YYYY-MM-DD', so no time zone can move them. */
+export interface DateLimits {
+  /** First and last day that can be picked, 'YYYY-MM-DD'. */
+  min?: string;
+  max?: string;
+  /** true for a day that cannot be picked. */
+  disabledDates?: (date: string) => boolean;
+  /** Language and region (BCP 47): names, order of day and month, first day of the week. Default 'en'. */
+  locale?: string;
+  /** Accessible names of the month arrows. Defaults 'Previous month' and 'Next month'. */
+  previousLabel?: string;
+  nextLabel?: string;
+}
+export interface CalendarOwn extends Omit<Base<HTMLDivElement>, 'children'>, DateLimits {
+  value?: string | null;
+  defaultValue?: string;
+  onChange?: (date: string) => void;
+  /** The month on view, 'YYYY-MM', when you control it. */
+  month?: string;
+  /** The month to start on when there is no value. Default: the current one. */
+  defaultMonth?: string;
+  onMonthChange?: (month: string) => void;
+  /** Focus the chosen day (or today) when the calendar appears. Default false. */
+  autoFocus?: boolean;
+}
+/** A month to pick one day from. Name it with `aria-label` or `aria-labelledby`. */
+export const Calendar: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, CalendarOwn>>>;
+
+export interface DatePickerOwn extends Omit<InputOwn, 'value' | 'defaultValue' | 'onChange' | 'min' | 'max' | 'type' | 'icon' | 'suffix'>, DateLimits {
+  value?: string | null;
+  defaultValue?: string;
+  /** null when the field is empty or holds something that cannot be used. */
+  onChange?: (date: string | null) => void;
+  /** Posts the date as 'YYYY-MM-DD' in a hidden input. */
+  name?: string;
+  /** Name of the calendar and, with the chosen date after it, of the button that opens it. Default 'Choose date'. */
+  openLabel?: string;
+  /** Shown for text that is no date. Default 'This is not a date'. */
+  invalidMessage?: string;
+  /** Shown for a day outside min and max or in disabledDates. Default 'This day is not available'. */
+  unavailableMessage?: string;
+}
+/** A date to type or to pick. The ref and the other attributes go on the text field; className and style on the outer box. */
+export const DatePicker: React.ForwardRefExoticComponent<WithMode<DatePickerOwn> & React.RefAttributes<HTMLInputElement>>;
+
+export interface TimeSlot {
+  /** '19:30' is written as the locale does. */
+  value: string;
+  /** Shown instead of the formatted value. */
+  label?: React.ReactNode;
+  /** Taken: struck through, dashed and skipped by the arrows. */
+  disabled?: boolean;
+  /** A second line, such as 'Full' or '2 left'. */
+  hint?: React.ReactNode;
+}
+export interface TimeSlotListOwn extends Omit<Base<HTMLDivElement>, 'children'> {
+  slots?: TimeSlot[];
+  value?: string | null;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  /** A number of columns, or 'auto' (default) for as many as fit. */
+  columns?: number | 'auto';
+  /** Posts the chosen value in a hidden input. */
+  name?: string;
+  /** Default 'en'. */
+  locale?: string;
+}
+/** Times to choose one from (a radiogroup). Name it with `aria-label` or `aria-labelledby`. */
+export const TimeSlotList: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, TimeSlotListOwn>>>;
+
 /* ---- Navigation ---- */
 
 export interface TabItem { id: string; label: React.ReactNode; count?: number; /** What the count counts, for screen readers only: 'dishes' makes the tab "Mains 3 dishes". */ countLabel?: string }

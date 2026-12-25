@@ -1,6 +1,6 @@
 # Matita UI
 
-Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 54 components, three modes (ink, pencil, blueprint), responsive from 320px up.
+Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 57 components, three modes (ink, pencil, blueprint), responsive from 320px up.
 
 Part of [Matita](https://matita.dev), next to [`@matita/icons`](https://github.com/matita-dev/icons).
 
@@ -45,7 +45,7 @@ const { mode, set } = useMatita();
 ## Components
 
 - **Core:** Button, IconButton, Badge, Tag, Card, Icon, Divider, PageHeader
-- **Forms:** Input, Textarea, Select, Checkbox, Radio, Switch, SegmentedControl
+- **Forms:** Input, Textarea, Select, Checkbox, Radio, Switch, SegmentedControl, Calendar, DatePicker, TimeSlotList
 - **Navigation:** Nav, Tabs, TabPanel, Breadcrumb, Pagination, Menu, Stepper
 - **Disclosure:** Collapsible, Accordion
 - **Data and feedback:** Table, Stat, List, ListItem, EmptyState, Alert, Dialog, Toast, ToastRegion (with `useToast`), Tooltip
@@ -113,6 +113,16 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 </form>
 ```
 
+## Dates and times
+
+```jsx
+<DatePicker label="Date" name="date" locale="it-IT" min="2026-12-01" disabledDates={isClosed} value={date} onChange={setDate} />
+<TimeSlotList aria-label="Time" locale="it-IT" value={time} onChange={setTime}
+  slots={[{ value: '19:30' }, { value: '20:00', disabled: true, hint: 'Full' }]} />
+```
+
+Dates go in and out as `YYYY-MM-DD` strings (never `Date` objects, so no time zone moves them), times as `HH:MM`; people see them the way `locale` writes them. `DatePicker` reads what is typed in that order when the field is left or Enter is pressed. While the text is not a date that can be used it shows a message, its value is `null` and the browser holds the form back. `Calendar` is the month on its own. Rendered on a server without a `value`, `month` or `defaultMonth` it stays hidden until the browser knows today's date.
+
 ## Messages and focus
 
 Dismissing an `Alert` removes the button that had focus, so move focus somewhere that still exists:
@@ -157,6 +167,8 @@ These words the components say by themselves have English defaults you can repla
 | `Select` | `placeholder` | "Select…" |
 | `Breadcrumb` | `label` | "Breadcrumb" |
 | `Pagination` | `label`, `previousLabel`, `nextLabel` | "Pagination", "Previous page", "Next page" |
+| `Calendar`, `DatePicker` | `previousLabel`, `nextLabel` | "Previous month", "Next month" |
+| `DatePicker` | `openLabel`, `invalidMessage`, `unavailableMessage` | "Choose date", "This is not a date", "This day is not available" |
 | `Button` with `target="_blank"` | `newTabLabel` | "(opens in a new tab)" |
 | `SkipLink` | children | "Skip to content" |
 | `Tweaks` | `title`, `labels` | "Tweaks", and its control and option names |

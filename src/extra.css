@@ -125,6 +125,9 @@
 /* SegmentedControl: the ring sits inside the control's own padding, so its scroll box never clips it. */
 .m-seg-opt:focus-visible { outline-offset: 0; }
 
+/* Calendar: the month arrows point the way the page reads. */
+[dir="rtl"] .m-cal-turn > svg { transform: scaleX(-1); }
+
 /* Collapsible and Accordion: the panel clips while it is closed or opening, and stops once open, so rings, menus and lists inside are not cut. */
 .m-panel[data-state="closed"] { overflow: hidden; }
 .m-panel[data-state="open"] { animation: m-panel-open var(--dur-base); }

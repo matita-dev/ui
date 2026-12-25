@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Nav, ToastRegion, useToast, Accordion, Collapsible, Pagination, TitleBlock, NorthArrow, ScaleBar, DraftProgress, Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
+import { Calendar, DatePicker, TimeSlotList, Nav, ToastRegion, useToast, Accordion, Collapsible, Pagination, TitleBlock, NorthArrow, ScaleBar, DraftProgress, Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
 
 const btn = React.createRef<HTMLButtonElement>();
 const inp = React.createRef<HTMLInputElement>();
@@ -140,3 +140,11 @@ export const a11y = (<>
   <Table aria-label="Sheets" /><Tabs items={[{ id: 'a', label: 'A', count: 3, countLabel: 'dishes' }]} />
   <Accordion headingLevel={2} items={[]} />
 </>);
+
+export const booking = (<>
+  <Calendar aria-label="Day" value={null} month="2026-12" onChange={d => d.slice(0, 4)} onMonthChange={m => m.length} min="2026-12-01" max="2027-01-31" disabledDates={d => d === '2026-12-25'} locale="it-IT" autoFocus mode="pencil" id="c" />
+  <DatePicker ref={inp} label="Date" hint="h" error="e" name="date" id="d" required size="sm" defaultValue="2026-12-25" onChange={d => d?.slice(0, 4)} openLabel="Scegli" invalidMessage="No" unavailableMessage="No" previousLabel="a" nextLabel="b" onBlur={e => e.currentTarget.value} data-x="1" />
+  <TimeSlotList aria-label="Time" slots={[{ value: '19:30' }, { value: 'late', label: 'Late', hint: 'Full', disabled: true }]} value="19:30" onChange={v => v.toUpperCase()} columns={3} name="time" locale="it-IT" />
+</>);
+// @ts-expect-error a date is a string, not a Date
+export const bad16 = <DatePicker value={new Date()} />;
