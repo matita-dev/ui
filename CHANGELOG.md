@@ -2,7 +2,17 @@
 
 Changes to `@matita/ui`. While the package is on 0.x, a minor version adds components or changes an API and a patch fixes things.
 
-## Unreleased
+## 0.3.0 — 2026-12-25
+
+7 new components (57 in total): `Collapsible`, `Accordion`, `Nav`, `ToastRegion` with `useToast()`, `Calendar`, `DatePicker` and `TimeSlotList`. All the built-in English can now be replaced, and links, dialogs, tables and toasts say more to screen readers.
+
+### Check before upgrading
+
+- **`Toast` with tone `danger` or `warning` is now `role="alert"`** (it was `role="status"`): screen readers interrupt to read it, and a test that looks for `status` must look for `alert`. Pass `role="status"` to keep the old way.
+- **A `Button` with `target="_blank"` has more in its name.** It ends in "(opens in a new tab)" for screen readers, so a test that finds the link by its exact name needs the new one. Set `newTabLabel` in your language, or `''` to drop it.
+- **TypeScript rejects `target`, `rel` and `download` on a `Button` without `href`.** They did nothing there; remove them.
+
+### Changes
 
 - **Added:** `Collapsible` (one section that opens and closes) and `Accordion` (a stack of them, one open at a time or several, with arrow, Home and End keys between the headers, each in a heading of `headingLevel`, 3 by default).
 - **Added:** `Nav`, the navigation of a site or an app: a landmark with links or buttons, the current one filled and marked `aria-current="page"`. It is a list in a sidebar and a grid of two to four columns when it sits across the page. `renderLink` takes a router's link.
