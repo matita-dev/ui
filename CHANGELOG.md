@@ -2,6 +2,13 @@
 
 Changes to `@matita/ui`. While the package is on 0.x, a minor version adds components or changes an API and a patch fixes things.
 
+## 0.4.0 — unreleased
+
+3 new components (60 in total): `NumberInput`, `MoneyInput` and `FileInput`.
+
+- **Added:** `NumberInput`, a number typed the way `locale` writes it, and `MoneyInput`, an amount in a `currency`, with its symbol where the locale puts it and, with `minorUnits`, a value in cents. They read what is typed when the field is left or Enter is pressed, never while it is typed; text that is no number, outside `min` and `max` or with too many decimals stays with a message, and the value is `null` until it is put right.
+- **Added:** `FileInput`, files to choose with the native file input underneath, or to drop on the box: listed by name and size, each with a remove button, with `accept`, `multiple`, `maxSize` and every word replaceable. It does not send files.
+
 ## 0.3.0 — 2026-12-25
 
 7 new components (57 in total): `Collapsible`, `Accordion`, `Nav`, `ToastRegion` with `useToast()`, `Calendar`, `DatePicker` and `TimeSlotList`. All the built-in English can now be replaced, and links, dialogs, tables and toasts say more to screen readers.

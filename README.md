@@ -1,6 +1,6 @@
 # Matita UI
 
-Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 57 components, three modes (ink, pencil, blueprint), responsive from 320px up.
+Pencil-style React components. Text and behavior stay crisp and accessible; borders, fills and checks are drawn by code, so the same component looks the same every time. 60 components, three modes (ink, pencil, blueprint), responsive from 320px up.
 
 Part of [Matita](https://matita.dev), next to [`@matita/icons`](https://github.com/matita-dev/icons).
 
@@ -45,7 +45,7 @@ const { mode, set } = useMatita();
 ## Components
 
 - **Core:** Button, IconButton, Badge, Tag, Card, Icon, Divider, PageHeader
-- **Forms:** Input, Textarea, Select, Checkbox, Radio, Switch, SegmentedControl, Calendar, DatePicker, TimeSlotList
+- **Forms:** Input, Textarea, Select, NumberInput, MoneyInput, FileInput, Checkbox, Radio, Switch, SegmentedControl, Calendar, DatePicker, TimeSlotList
 - **Navigation:** Nav, Tabs, TabPanel, Breadcrumb, Pagination, Menu, Stepper
 - **Disclosure:** Collapsible, Accordion
 - **Data and feedback:** Table, Stat, List, ListItem, EmptyState, Alert, Dialog, Toast, ToastRegion (with `useToast`), Tooltip
@@ -53,7 +53,7 @@ const { mode, set } = useMatita();
 - **Layout:** Layout, Stack, Row, Column
 - **Drafting:** Frame, GridRails, CornerMarks, Hatch, SectionLabel, Dimension, Callout, Sheet, TitleBlock, ViewTitle, ScaleBar, NorthArrow, LevelMarker, DraftProgress
 
-Every component takes `className`, `style` and `mode`, and forwards its `ref` to the root element (`Input`, `Textarea` and `Select` give it to the field itself).
+Every component takes `className`, `style` and `mode`, and forwards its `ref` to the root element (`Input`, `Textarea`, `Select`, `NumberInput`, `MoneyInput` and `FileInput` give it to the field itself).
 
 ## Layout
 
@@ -113,6 +113,18 @@ Every component takes `className`, `style` and `mode`, and forwards its `ref` to
 </form>
 ```
 
+## Numbers, money and files
+
+```jsx
+<NumberInput label="Quantity" locale="it-IT" min={1} decimals={2} value={qty} onChange={setQty} />
+<MoneyInput label="Price" currency="EUR" locale="it-IT" minorUnits value={cents} onChange={setCents} />
+<FileInput label="Photos" accept="image/*" multiple maxSize={5_000_000} value={files} onChange={setFiles} />
+```
+
+`NumberInput` and `MoneyInput` read and write numbers the way `locale` does (`1.234,50` in it-IT, `1,234.50` in en), and their value is a number or `null`. What is typed is left alone until the field is left or Enter is pressed, then it is read and written again in the locale's way. A number pasted with the other marks (`1,234.50` in it-IT) is read too; text that is no number, or one with thousands grouped wrongly (`1.23` in it-IT), outside `min` and `max` or with more than `decimals` decimals stays in the field with a message, its value is `null` and the browser holds the form back. `MoneyInput` shows the currency's symbol where the locale puts it and its decimals (2 for EUR, 0 for JPY), takes the symbol or code off what is pasted, and with `minorUnits` its value, `min` and `max` are integers of the smallest unit (cents), so sums stay exact. With `name`, both post plain digits (`1234.5`, or `123450` in minor units).
+
+`FileInput` only picks files: `onChange` gives the `File` objects, and sending them is up to you. The native file input stays underneath, so the keyboard and screen readers use it as they always do; files can also be dropped on the box. The chosen files are listed by name and size, each with a remove button named with the file. Files that `accept` or `maxSize` turn away are named under the box with the reason. With `name` the files are posted with the form.
+
 ## Dates and times
 
 ```jsx
@@ -169,6 +181,8 @@ These words the components say by themselves have English defaults you can repla
 | `Pagination` | `label`, `previousLabel`, `nextLabel` | "Pagination", "Previous page", "Next page" |
 | `Calendar`, `DatePicker` | `previousLabel`, `nextLabel` | "Previous month", "Next month" |
 | `DatePicker` | `openLabel`, `invalidMessage`, `unavailableMessage` | "Choose date", "This is not a date", "This day is not available" |
+| `NumberInput`, `MoneyInput` | `invalidMessage`, `minMessage`, `maxMessage`, `decimalsMessage` | "This is not a number", "The lowest is …", "The highest is …", "Use at most n decimals" |
+| `FileInput` | `chooseLabel`, `dropLabel`, `emptyLabel`, `removeLabel`, `filesLabel`, `typeMessage`, `sizeMessage` | "Choose file(s)", "or drop it (them) here", "No file chosen", "Remove", "Chosen files", "This type of file is not accepted", "This file is too large" |
 | `Button` with `target="_blank"` | `newTabLabel` | "(opens in a new tab)" |
 | `SkipLink` | children | "Skip to content" |
 | `Tweaks` | `title`, `labels` | "Tweaks", and its control and option names |

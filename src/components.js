@@ -16,6 +16,8 @@ export { SegmentedControl } from './components/forms/SegmentedControl.jsx';
 export { Calendar } from './components/forms/Calendar.jsx';
 export { DatePicker } from './components/forms/DatePicker.jsx';
 export { TimeSlotList } from './components/forms/TimeSlotList.jsx';
+export { NumberInput, MoneyInput } from './components/forms/NumberInput.jsx';
+export { FileInput } from './components/forms/FileInput.jsx';
 export { Tabs } from './components/navigation/Tabs.jsx';
 export { TabPanel } from './components/navigation/TabPanel.jsx';
 export { Breadcrumb } from './components/navigation/Breadcrumb.jsx';
