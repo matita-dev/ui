@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Calendar, DatePicker, TimeSlotList, Nav, ToastRegion, useToast, Accordion, Collapsible, Pagination, TitleBlock, NorthArrow, ScaleBar, DraftProgress, Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
+import { Calendar, DatePicker, TimeSlotList, NumberInput, MoneyInput, FileInput, Nav, ToastRegion, useToast, Accordion, Collapsible, Pagination, TitleBlock, NorthArrow, ScaleBar, DraftProgress, Breadcrumb, Button, Input, Select, Checkbox, Table, Menu, Dialog, Tabs, Icon, MatitaProvider, useMatita, Tweaks, Card, Layout, Row, Column, Stack, Switch, Radio, Tag, TabPanel, SkipLink, VisuallyHidden, Stat, List, ListItem, EmptyState, PageHeader, SegmentedControl, Textarea, Alert, Dialog as Dlg, Toast, IconButton } from '../../src/index';
 
 const btn = React.createRef<HTMLButtonElement>();
 const inp = React.createRef<HTMLInputElement>();
@@ -148,3 +148,16 @@ export const booking = (<>
 </>);
 // @ts-expect-error a date is a string, not a Date
 export const bad16 = <DatePicker value={new Date()} />;
+
+export const amounts = (<>
+  <NumberInput ref={inp} label="Qty" hint="h" error="e" name="qty" locale="it-IT" value={null} defaultValue={2} onChange={n => n?.toFixed(2)} min={0} max={10} decimals={2} invalidMessage="No" minMessage={m => 'min ' + m} maxMessage="Too big" decimalsMessage={d => String(d)} size="sm" required placeholder="0" mode="pencil" onBlur={e => e.currentTarget.value} data-x="1" />
+  <MoneyInput ref={inp} label="Price" currency="EUR" locale="it-IT" minorUnits value={123450} onChange={n => n ?? 0} min={0} decimals={2} suffix="/h" />
+  <FileInput ref={inp} label="Photos" hint="JPG" error="e" accept="image/*,.pdf" multiple maxSize={5e6} required name="photos" locale="it-IT" value={[]} onChange={fs => fs.map(f => f.name)}
+    chooseLabel="Scegli" dropLabel="o trascina" emptyLabel="Nessun file" removeLabel="Rimuovi" filesLabel="File" typeMessage="Tipo" sizeMessage="Grande" className="c" style={{}} mode="ink" />
+</>);
+// @ts-expect-error a number is a number, not a string
+export const bad17 = <NumberInput value="12" />;
+// @ts-expect-error files are File objects
+export const bad18 = <FileInput value={['a.pdf']} />;
+// @ts-expect-error the internal props of the money field are not public
+export const bad19 = <NumberInput minor={2} />;

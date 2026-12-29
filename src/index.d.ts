@@ -449,6 +449,84 @@ export interface TimeSlotListOwn extends Omit<Base<HTMLDivElement>, 'children'> 
 /** Times to choose one from (a radiogroup). Name it with `aria-label` or `aria-labelledby`. */
 export const TimeSlotList: React.ForwardRefExoticComponent<WithMode<Native<HTMLDivElement, TimeSlotListOwn>>>;
 
+type Say<T> = string | ((x: T) => string);
+export interface NumberInputOwn extends Omit<InputOwn, 'value' | 'defaultValue' | 'onChange' | 'min' | 'max' | 'type' | 'step'> {
+  /** A number, or null for an empty field. */
+  value?: number | null;
+  defaultValue?: number;
+  /** Called when the field is left or Enter is pressed: the number, or null when the field is empty or holds something that cannot be used. */
+  onChange?: (value: number | null) => void;
+  /** Language and region (BCP 47): decimal and thousands marks. Default 'en'. */
+  locale?: string;
+  min?: number;
+  max?: number;
+  /** The most decimals that can be typed. Default: any. */
+  decimals?: number;
+  /** Posts the number as plain digits ('1234.5') in a hidden input. */
+  name?: string;
+  /** Shown for text that is no number. Default 'This is not a number'. */
+  invalidMessage?: string;
+  /** Shown below `min`; a function gets min as the locale writes it. Default 'The lowest is …'. */
+  minMessage?: Say<string>;
+  /** Shown above `max`. Default 'The highest is …'. */
+  maxMessage?: Say<string>;
+  /** Shown for more than `decimals` decimals; a function gets `decimals`. Default 'Use at most n decimals' ('Use a whole number' for 0). */
+  decimalsMessage?: Say<number>;
+}
+/** A number to type in a locale's way. The ref and the other attributes go on the text field (inputMode 'decimal'); className and style on the outer box. */
+export const NumberInput: React.ForwardRefExoticComponent<WithMode<NumberInputOwn> & React.RefAttributes<HTMLInputElement>>;
+export interface MoneyInputOwn extends Omit<NumberInputOwn, 'icon'> {
+  /** ISO 4217 code. Default 'EUR'. Its symbol stands where the locale puts it. */
+  currency?: string;
+  /** Value, min and max as integers of the smallest unit (cents for EUR, yen for JPY). Default false. */
+  minorUnits?: boolean;
+  /** Default: the currency's own (2 for EUR, 0 for JPY), always shown. */
+  decimals?: number;
+}
+/** An amount of money to type in a locale's way; the symbol or code may be typed or pasted with it. */
+export const MoneyInput: React.ForwardRefExoticComponent<WithMode<MoneyInputOwn> & React.RefAttributes<HTMLInputElement>>;
+
+export interface FileInputOwn extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'type' | 'size' | 'style' | 'className' | 'children'> {
+  label?: React.ReactNode;
+  hint?: React.ReactNode;
+  /** Error message (role=alert, linked by aria-describedby); also turns the box red. */
+  error?: React.ReactNode;
+  /** The chosen files, when you control them. */
+  value?: File[];
+  /** Every change: a pick, a drop, a remove. */
+  onChange?: (files: File[]) => void;
+  /** As on a native file input: '.pdf,image/*'. Dropped and picked files that do not match are turned away by name. */
+  accept?: string;
+  /** Several files; new picks are added to the list. Default false: a pick replaces the file. */
+  multiple?: boolean;
+  /** Largest file in bytes. */
+  maxSize?: number;
+  required?: boolean;
+  /** Posts the files with the form, where the browser lets a script set them (all current ones do). */
+  name?: string;
+  /** For the file sizes. Default 'en'. */
+  locale?: string;
+  /** Defaults 'Choose file' / 'Choose files'. */
+  chooseLabel?: string;
+  /** Defaults 'or drop it here' / 'or drop them here'. */
+  dropLabel?: string;
+  /** Default 'No file chosen'. */
+  emptyLabel?: string;
+  /** Before the file's name on its remove button. Default 'Remove'. */
+  removeLabel?: string;
+  /** Name of the list. Default 'Chosen files'. */
+  filesLabel?: string;
+  /** Default 'This type of file is not accepted'. */
+  typeMessage?: string;
+  /** Default 'This file is too large'. */
+  sizeMessage?: string;
+  /** Applied to the wrapper. */
+  className?: string;
+  style?: React.CSSProperties;
+}
+/** Files to choose and list; it does not send them. The ref is the native <input type="file">. */
+export const FileInput: React.ForwardRefExoticComponent<WithMode<FileInputOwn> & React.RefAttributes<HTMLInputElement>>;
+
 /* ---- Navigation ---- */
 
 export interface TabItem { id: string; label: React.ReactNode; count?: number; /** What the count counts, for screen readers only: 'dishes' makes the tab "Mains 3 dishes". */ countLabel?: string }

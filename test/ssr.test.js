@@ -15,6 +15,7 @@ const CASES = {
   Accordion: h(ui.Accordion, { defaultValue: 'a', items: [{ id: 'a', title: 'A', content: 'x' }, { id: 'b', title: 'B', content: 'y' }] }), Collapsible: h(ui.Collapsible, { trigger: 't', defaultOpen: true }, 'a'),
   Alert: h(ui.Alert, { title: 't', onDismiss() {} }, 'a'), Badge: h(ui.Badge, null, 'a'), Breadcrumb: h(ui.Breadcrumb, { items: [{ label: 'a', href: '#' }, { label: 'b' }] }),
   Calendar: h(ui.Calendar, { value: '2026-12-25', locale: 'it-IT' }), DatePicker: h(ui.DatePicker, { label: 'l', name: 'd' }), TimeSlotList: h(ui.TimeSlotList, { 'aria-label': 't', name: 't', defaultValue: '19:30', slots: [{ value: '19:30' }, { value: '20:00', disabled: true, hint: 'Full' }] }),
+  NumberInput: h(ui.NumberInput, { label: 'l', name: 'n', defaultValue: 1234.5, locale: 'it-IT' }), MoneyInput: h(ui.MoneyInput, { label: 'l', currency: 'USD', locale: 'en-US', defaultValue: 12 }), FileInput: h(ui.FileInput, { label: 'l', hint: 'h', multiple: true, name: 'f' }),
   Button: h(ui.Button, { icon: 'check' }, 'a'), Callout: h(ui.Callout, { n: 1 }, 'a'), Card: h(ui.Card, { title: 't' }, 'a'), Checkbox: h(ui.Checkbox, { label: 'a', defaultChecked: true }),
   Column: h(ui.Column, null, 'a'), CornerMarks: h(ui.CornerMarks), Dialog: h(ui.Dialog, { inline: true, open: true, title: 't', onClose() {} }, 'a'), Dimension: h(ui.Dimension, null, 'a'),
   Divider: h(ui.Divider), DraftProgress: h(ui.DraftProgress), DrawingMode: h(ui.DrawingMode, { mode: 'pencil' }, 'a'), EmptyState: h(ui.EmptyState, { title: 't' }, 'a'), Frame: h(ui.Frame, null, 'a'),

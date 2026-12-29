@@ -1309,3 +1309,82 @@ test('DatePicker: the calendar opens over the field when there is no room below,
     await key(document.activeElement, 'Escape'); top = 100; await click($(box, '[aria-haspopup]')); assert.equal(pop().top, '66px'); assert.equal(pop().bottom, '');
   } finally { if (was) Object.defineProperty(P, 'getBoundingClientRect', was); else delete P.getBoundingClientRect; delete root.clientWidth; delete root.clientHeight; if (inner) Object.defineProperty(window, 'innerHeight', inner); }
 });
+
+test('NumberInput: read in the locale on blur or Enter, never while typing; empty, negative and pasted numbers; the form gets plain digits', async () => {
+  const got = [], ref = React.createRef();
+  const { box } = await mount(h('form', null, h(ui.NumberInput, { ref, label: 'Quantità', hint: 'h', name: 'qty', locale: 'it-IT', onChange: n => got.push(n), className: 'x' }), h('button', { type: 'button', id: 'else' }, 'x')));
+  const i = ref.current; assert.equal(i.inputMode, 'decimal'); assert.equal($(box, 'label').htmlFor, i.id); assert.ok(box.querySelector('.x').contains(i)); assert.equal(i.name, '');
+  await focusOn(i); await type(i, '12345,5'); assert.equal(i.value, '12345,5'); assert.deepEqual(got, []);
+  await focusOn($(box, '#else')); assert.deepEqual(got, [12345.5]); assert.equal(i.value, '12.345,5'); assert.equal($(box, '[name=qty]').value, '12345.5');
+  for (const [text, n] of [['-12', -12], ['1.234.567', 1234567], ['1,234.50', 1234.5], [' 0,25 ', 0.25], ['', null]]) { await focusOn(i); await type(i, text); await key(i, 'Enter'); assert.equal(got.at(-1), n, text); }
+  assert.equal($(box, '[name=qty]').value, ''); assert.equal(i.value, '');
+  const en = await mount(h(ui.NumberInput, { locale: 'en', defaultValue: 1234.5, onChange: n => got.push(n) })), e = $(en.box, 'input');
+  assert.equal(e.value, '1,234.5'); await type(e, '-1,000.25'); await key(e, 'Enter'); assert.equal(got.at(-1), -1000.25); assert.equal(e.value, '-1,000.25');
+});
+
+test('NumberInput: no number, outside min and max or too many decimals stays with a message; the value is null and the form is held back', async () => {
+  const got = [];
+  const App = () => { const [v, set] = React.useState(5); return h('div', null, h(ui.NumberInput, { value: v, locale: 'it-IT', min: 0, max: 10000, decimals: 2, invalidMessage: 'Non è un numero', onChange: n => { got.push(n); set(n); } }), h('button', { id: 'set', onClick: () => set(7) }, 's')); };
+  const { box } = await mount(h(App)), i = $(box, 'input');
+  assert.equal(i.value, '5');
+  const msg = () => { const m = i.getAttribute('aria-describedby'); return m && document.getElementById(m.split(' ').at(-1))?.textContent; };
+  for (const [text, says] of [['12abc', 'Non è un numero'], ['1.23', 'Non è un numero'], ['-1', 'The lowest is 0'], ['10.000,5', 'The highest is 10.000'], ['1,234', 'Use at most 2 decimals']]) {
+    await type(i, text); await key(i, 'Enter');
+    assert.equal(got.at(-1), null, text); assert.equal(i.value, text, 'the text stays: ' + text); assert.equal(msg(), says, text); assert.equal(i.getAttribute('aria-invalid'), 'true'); assert.equal(i.validationMessage, says);
+  }
+  await type(i, '2,500'); await key(i, 'Enter'); assert.equal(got.at(-1), 2.5, 'zeros after the decimals are no decimals'); assert.equal(i.validationMessage, ''); assert.equal(i.getAttribute('aria-invalid'), null);
+  await type(i, 'x'); await key(i, 'Enter'); await click($(box, '#set')); assert.equal(i.value, '7'); assert.equal(i.validationMessage, '', 'a value from outside replaces bad text');
+  const w = await mount(h(ui.NumberInput, { decimals: 0, minMessage: m => 'min ' + m, min: 3 })), j = $(w.box, 'input');
+  await type(j, '1.5'); await key(j, 'Enter'); assert.equal(j.validationMessage, 'Use a whole number');
+  await type(j, '2'); await key(j, 'Enter'); assert.equal(j.validationMessage, 'min 3');
+});
+
+test('MoneyInput: the symbol where the locale puts it, the currency decimals always shown, symbol and code taken off pasted text, minor units exact', async () => {
+  const got = [];
+  const { box } = await mount(h(ui.MoneyInput, { label: 'Prezzo', currency: 'EUR', locale: 'it-IT', minorUnits: true, defaultValue: 1234550, min: 0, name: 'p', onChange: n => got.push(n) })), i = $(box, 'input');
+  assert.equal(i.value, '12.345,50'); assert.equal($(box, '[name=p]').value, '1234550');
+  const desc = i.getAttribute('aria-describedby').split(' ').map(id => document.getElementById(id).textContent); assert.deepEqual(desc, ['€'], 'the symbol after the amount is part of the description');
+  for (const [text, n] of [['€ 12,3', 1230], ['12,30 EUR', 1230], ['0,1', 10], ['1.000', 100000], ['19,99', 1999]]) { await type(i, text); await key(i, 'Enter'); assert.equal(got.at(-1), n, text); }
+  assert.equal(i.value, '19,99');
+  await type(i, '1,999'); await key(i, 'Enter'); assert.equal(got.at(-1), null); assert.equal(i.validationMessage, 'Use at most 2 decimals');
+  await type(i, '-5'); await key(i, 'Enter'); assert.equal(i.validationMessage, 'The lowest is 0,00');
+  const us = await mount(h(ui.MoneyInput, { currency: 'USD', locale: 'en-US', defaultValue: 5, onChange: n => got.push(n) })), u = $(us.box, 'input');
+  assert.equal(u.value, '5.00'); const mark = $(us.box, 'span[id]'); assert.equal(mark.textContent, '$'); assert.ok(mark.compareDocumentPosition(u) & Node.DOCUMENT_POSITION_FOLLOWING, 'the dollar comes first');
+  assert.ok(u.getAttribute('aria-describedby').split(' ').includes(mark.id));
+  await type(u, '-$1,234.5'); await key(u, 'Enter'); assert.equal(got.at(-1), -1234.5); assert.equal(u.value, '-1,234.50');
+  const jp = await mount(h(ui.MoneyInput, { currency: 'JPY', locale: 'ja-JP', minorUnits: true, onChange: n => got.push(n) })), y = $(jp.box, 'input');
+  await type(y, '1,200'); await key(y, 'Enter'); assert.equal(got.at(-1), 1200); await type(y, '12.5'); await key(y, 'Enter'); assert.equal(y.validationMessage, 'Use a whole number');
+});
+
+const pick = async (inp, files) => act(async () => { Object.defineProperty(inp, 'files', { value: files, configurable: true, writable: true }); inp.dispatchEvent(new window.Event('change', { bubbles: true })); });
+const file = (name, bytes, type = '') => new window.File(['x'.repeat(bytes)], name, { type, lastModified: 1 });
+test('FileInput: the native input underneath, chosen files listed by name and size, each removed by a labelled button, the focus kept', async () => {
+  const got = [], ref = React.createRef();
+  const { box } = await mount(h(ui.FileInput, { ref, label: 'Foto', hint: 'JPG o PDF', multiple: true, accept: 'image/*,.pdf', maxSize: 5000, locale: 'en', onChange: f => got.push(f.map(x => x.name)), removeLabel: 'Rimuovi', filesLabel: 'File scelti', className: 'x' }));
+  const i = ref.current; assert.equal(i.type, 'file'); assert.ok(i.multiple); assert.equal(i.accept, 'image/*,.pdf'); assert.equal($(box, 'label').htmlFor, i.id); assert.ok($(box, '.x'));
+  assert.equal(document.getElementById(i.getAttribute('aria-describedby')).textContent, 'JPG o PDF'); assert.equal(i.tabIndex, 0); assert.equal($(box, 'ul'), null); assert.ok(box.textContent.includes('No file chosen'));
+  await pick(i, [file('a.jpg', 1200, 'image/jpeg'), file('b.pdf', 300, 'application/pdf')]);
+  assert.deepEqual(got.at(-1), ['a.jpg', 'b.pdf']); const ul = $(box, 'ul[aria-label="File scelti"]'); assert.ok(ul); assert.ok(i.getAttribute('aria-describedby').includes(ul.id));
+  assert.ok(ul.textContent.includes('1.2 kB') && ul.textContent.includes('300 byte'), ul.textContent);
+  await pick(i, [file('b.pdf', 300, 'application/pdf'), file('c.png', 10, 'image/png'), file('d.exe', 10), file('e.jpg', 9000, 'image/jpeg')]);
+  assert.deepEqual(got.at(-1), ['a.jpg', 'b.pdf', 'c.png'], 'added once, the rest turned away');
+  const no = $(box, '[role=alert]'); assert.ok(no.textContent.includes('d.exe: This type of file is not accepted') && no.textContent.includes('e.jpg: This file is too large'), no.textContent);
+  const rm = [...ul.querySelectorAll('button')]; assert.deepEqual(rm.map(b => b.getAttribute('aria-label')), ['Rimuovi a.jpg', 'Rimuovi b.pdf', 'Rimuovi c.png']); assert.ok(rm.every(b => b.type === 'button'));
+  await focusOn(rm[1]); await click(rm[1]); await act(async () => { await new Promise(r => setTimeout(r, 5)); });
+  assert.deepEqual(got.at(-1), ['a.jpg', 'c.png']); assert.equal(document.activeElement.getAttribute('aria-label'), 'Rimuovi c.png', 'the focus goes to the next file');
+  await click($(box, '[aria-label="Rimuovi c.png"]')); await act(async () => { await new Promise(r => setTimeout(r, 5)); }); assert.equal(document.activeElement.getAttribute('aria-label'), 'Rimuovi a.jpg');
+  await click($(box, '[aria-label="Rimuovi a.jpg"]')); await act(async () => { await new Promise(r => setTimeout(r, 5)); }); assert.equal(document.activeElement, i, 'the last one gives the focus to the field'); assert.equal($(box, 'ul[aria-label]'), null);
+});
+
+test('FileInput: one file replaces the other, files can be dropped, disabled does nothing, error is tied to the field', async () => {
+  const got = [];
+  const { box } = await mount(h(ui.FileInput, { label: 'CV', error: 'Required', required: true, onChange: f => got.push(f.map(x => x.name)) })), i = $(box, 'input');
+  assert.equal(i.multiple, false); assert.equal(i.getAttribute('aria-invalid'), 'true'); assert.equal(document.getElementById(i.getAttribute('aria-describedby')).textContent, 'Required'); assert.ok(i.required);
+  assert.ok(box.textContent.includes('Choose file') && box.textContent.includes('or drop it here'));
+  await pick(i, [file('a.pdf', 1)]); await pick(i, [file('b.pdf', 1)]); assert.deepEqual(got.at(-1), ['b.pdf']); assert.equal(i.required, false, 'a chosen file meets required');
+  const zone = i.parentNode, drop = files => act(async () => { const e = new window.Event('drop', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'dataTransfer', { value: { files } }); zone.dispatchEvent(e); });
+  await drop([file('c.pdf', 1), file('d.pdf', 1)]); assert.deepEqual(got.at(-1), ['c.pdf'], 'one file only');
+  const off = await mount(h(ui.FileInput, { disabled: true, multiple: true, onChange: f => got.push(f) })), j = $(off.box, 'input'); assert.ok(j.disabled);
+  const n = got.length; const z = j.parentNode; await act(async () => { const e = new window.Event('drop', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'dataTransfer', { value: { files: [file('x', 1)] } }); z.dispatchEvent(e); }); assert.equal(got.length, n);
+  assert.ok(off.box.textContent.includes('Choose files') && off.box.textContent.includes('or drop them here'));
+});
